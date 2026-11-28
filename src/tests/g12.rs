@@ -21,7 +21,7 @@ use super::*;
 
 fn parse(args: &[&str]) -> Result<CliInvocation, CliError> {
     let owned = args.iter().map(|item| (*item).to_owned()).collect();
-    parse_args_with_request_id(owned, "req_test", Path::new("/cwd"))
+    parse_args_with_request_id(owned, "req_test", &test_cwd())
 }
 
 fn clone_local(args: &[&str]) -> gwz_core::CloneLocalWorkspaceRequest {
@@ -1233,10 +1233,12 @@ fn local_list_joins_the_observed_root_with_each_relative_path() {
     let response = rooted_list_response("/Users/gianni/limbo/gwz-dev", members());
     assert_eq!(
         render_response(&response, OutputMode::Human),
-        "\
+        native_separators(
+            "\
 root  checkout  ready  /Users/gianni/limbo/gwz-dev
 A     checkout  ready  /Users/gianni/limbo/gwz-dev-A
 hub   bare      ready  /Users/gianni/limbo/gwz-dev-hub"
+        )
     );
 
     // No root to join against is not a licence to guess one: the column is
@@ -1270,9 +1272,11 @@ hub   bare      ready  /Users/gianni/limbo/gwz-dev-hub"
     );
     assert_eq!(
         render_response(&response, OutputMode::Human),
-        "\
-gone       checkout  ready/missing  /ws/ws-gone
-elsewhere  checkout  ready          /mnt/ws-e"
+        format!(
+            "gone       checkout  ready/missing  {}\nelsewhere  checkout  ready          {}",
+            native_separators("/ws/ws-gone"),
+            native_separators("/mnt/ws-e")
+        )
     );
 }
 

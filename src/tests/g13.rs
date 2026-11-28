@@ -656,7 +656,11 @@ fn the_creation_warnings_reach_stderr() {
 
     run_worktree_create(&env, &context, &create_input("lane3", "s1")).expect("a lane is created");
     assert!(env.warned("target directory open"), "{:?}", env.warnings());
-    assert!(env.warned(".claude/worktrees"), "{:?}", env.warnings());
+    assert!(
+        env.warned(&native_separators(".claude/worktrees")),
+        "{:?}",
+        env.warnings()
+    );
 }
 
 /// The guards refuse before anything is copied, and the refusal names the
@@ -1115,16 +1119,11 @@ fn the_fallback_never_copies_one_worktrees_includes_into_another() {
             .map(|entry| entry.file_name())
             .collect::<Vec<_>>()
     );
-    let copies = std::process::Command::new("find")
-        .arg(&second.path)
-        .args(["-name", "secrets.env"])
-        .output()
-        .expect("find runs");
+    let copies = files_named(&second.path, "secrets.env");
     assert_eq!(
-        String::from_utf8_lossy(&copies.stdout).lines().count(),
+        copies.len(),
         1,
-        "exactly one copy, at the top level: {}",
-        String::from_utf8_lossy(&copies.stdout)
+        "exactly one copy, at the top level: {copies:?}"
     );
 
     // Reuse of the first worktree, whose included file is present, warns
@@ -1314,4 +1313,21 @@ fn a_log_location_that_would_show_in_git_status_is_redirected() {
     let location = resolve_log_location(&env, None, Some(&root));
     assert_eq!(location.path.as_deref(), Some(ignored.as_path()));
     assert!(location.note.is_none());
+}
+
+/// Every file named `name` under `dir`, at any depth (a portable `find -name`).
+fn files_named(dir: &Path, name: &str) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(next) = pending.pop() {
+        for entry in std::fs::read_dir(&next).unwrap().flatten() {
+            let path = entry.path();
+            if entry.file_type().unwrap().is_dir() {
+                pending.push(path);
+            } else if entry.file_name() == name {
+                found.push(path);
+            }
+        }
+    }
+    found
 }

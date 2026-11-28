@@ -2,8 +2,6 @@
 //! --check-remotes` and the human rendering of push `Noop` rows. Core does not
 //! classify repositories until step 3.5, so the responses here are synthetic.
 
-use std::path::Path;
-
 use clap::CommandFactory;
 
 use super::*;
@@ -16,7 +14,7 @@ const TWO_UNCHECKED: &str = "2 repositories unchanged since the last fetch or pu
 
 fn parse_push(args: &[&str]) -> Result<CliInvocation, CliError> {
     let owned = args.iter().map(|item| (*item).to_owned()).collect();
-    parse_args_with_request_id(owned, "req_push", Path::new("/cwd"))
+    parse_args_with_request_id(owned, "req_push", &test_cwd())
 }
 
 fn push_request(args: &[&str]) -> gwz_core::PushRequest {

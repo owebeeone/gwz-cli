@@ -162,7 +162,7 @@ fn the_verbatim_lifecycle_is_served_end_to_end() {
     );
     assert_eq!(
         json["local_family_root_path"].as_str().map(PathBuf::from),
-        Some(temp.path().canonicalize().unwrap()),
+        Some(without_verbatim(temp.path().canonicalize().unwrap())),
         "the observed root travels beside the rows"
     );
 
@@ -765,4 +765,13 @@ fn ordinary_gwz_commit_merge_dispose_needs_no_root_workaround() {
         std::fs::read_to_string(temp.path().join("app/work.txt")).unwrap(),
         "from lane A\n"
     );
+}
+
+/// `canonicalize` spells a Windows path with the `\\?\` verbatim prefix; gwz
+/// reports the plain drive form.
+fn without_verbatim(path: PathBuf) -> PathBuf {
+    match path.to_str().and_then(|text| text.strip_prefix(r"\\?\")) {
+        Some(rest) if !rest.starts_with(r"UNC\") => PathBuf::from(rest),
+        _ => path,
+    }
 }
