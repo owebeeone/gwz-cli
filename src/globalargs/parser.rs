@@ -412,9 +412,9 @@ pub(crate) struct InitArgs {
     pub(crate) path_prefix: String,
 
     #[arg(
-        value_name = "url",
-        help = "Git source URL to add as an initial workspace member",
-        long_help = "Git source URL to add as an initial workspace member. May be supplied more than once."
+        value_name = "directory|url",
+        help = "Directory to create the workspace in, then Git source URLs to add as initial members",
+        long_help = "Directory to create the workspace in, then Git source URLs to add as initial workspace members. The first operand is the workspace directory unless it is a URL (`scheme://...` or `[user@]host:path`) or an existing Git repository; the directory is created when it does not exist. Every other operand is a source URL, and a source URL may be supplied more than once."
     )]
     pub(crate) urls: Vec<String>,
 }

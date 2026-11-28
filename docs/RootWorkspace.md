@@ -60,10 +60,11 @@ Run in specific members:
 gwz forall gwz-cli gwz-core -- cargo test
 ```
 
-Use `--partial` when you want all selected members attempted even if one fails:
+Every selected member is attempted even if one fails, and the failed members are
+listed at the end. Use `--abort-on-error` to stop at the first failure instead:
 
 ```sh
-gwz --partial forall -- cargo test
+gwz forall --abort-on-error -- cargo test
 ```
 
 ## Manage Workspace State

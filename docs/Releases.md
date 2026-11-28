@@ -9,6 +9,48 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.0.20: `gwz init DIR`, `forall` runs every target, and searching a workspace
+
+1.0.20 (2026-11-28) is a patch release on 1.0.19. It changes what two commands do,
+and the instructions gwz writes for agents.
+
+- **`gwz init DIR` creates the workspace in `DIR`**, creating the directory
+  when it does not exist, as `git init DIR` does. In 1.0.19 `gwz init foo`
+  read `foo` as a source URL: it turned the current directory into the
+  workspace and registered a member `foo`. Run from a large directory it could
+  hang (macOS) or fail with "path too long" (Windows), and it left a workspace
+  behind, so a later `gwz init` below it refused with NestedWorkspace.
+  - The first operand is still a source when it is a URL (`scheme://...`,
+    `file:...` or `[user@]host:path`) or an existing local Git repository or
+    file, so `gwz init git@github.com:org/app.git` and `gwz init ../app` work as
+    before. Every later operand is a source: `gwz init DIR URL...` creates the
+    workspace in `DIR` with those members.
+  - A directory operand cannot be combined with `--root`.
+  - If an earlier `gwz init NAME` left a workspace in a parent directory, remove
+    that directory's `.git`, `.gwz/`, `gwz.conf/` and `AGENTS_GWZ.md` (check
+    first that it holds nothing else of yours).
+- **`gwz forall` runs every selected target**, then lists the failures in its
+  closing `N/M failed: ...` line. In 1.0.19 it stopped at the first target
+  whose command exited non-zero unless `--partial` was given, so `gwz forall --
+  git grep X` stopped at the first repository with no match. **This changes
+  behaviour:** a script that relied on the stop needs the new
+  `--abort-on-error`, whose summary also says how many targets did not run.
+  `--partial` is still accepted and changes nothing for `forall`; it cannot be
+  combined with `--abort-on-error`.
+- **`AGENTS_GWZ.md` tells agents how to search a workspace.** Tools that honour
+  git ignore rules (`rg`, `fd`, `ag`) skip every member from the workspace
+  root and report no matches. The managed file now says not to search with
+  `rg` from the root and gives the command that covers the root and every
+  member:
+
+  ```sh
+  gwz --target @all forall -- git grep -n -I 'pattern'
+  ```
+
+  Run `gwz init --update` in an existing workspace to refresh the file.
+- gwz-cli's tests pass on Windows (85 had failed there), and its CI now runs
+  them on Windows for every hotfix and release.
+
 ## 1.0.19: gwz pull past untracked files, and no partial pulls
 
 1.0.19 (2026-11-04) is a patch release on 1.0.18. It changes no command or

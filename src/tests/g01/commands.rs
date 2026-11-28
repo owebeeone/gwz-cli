@@ -185,6 +185,36 @@ pub(crate) fn parses_command_matrix() {
         CliRequest::Forall { ref projects, .. } if projects.len() == 2
     ));
     assert!(matches!(
+        parse(strings(["forall", "--", "git", "grep", "x"])).request,
+        CliRequest::Forall {
+            continue_on_fail: true,
+            ..
+        }
+    ));
+    assert!(matches!(
+        parse(strings([
+            "forall",
+            "--abort-on-error",
+            "--",
+            "git",
+            "grep",
+            "x"
+        ]))
+        .request,
+        CliRequest::Forall {
+            continue_on_fail: false,
+            ..
+        }
+    ));
+    assert!(
+        parse_args_with_request_id(
+            strings(["--partial", "forall", "--abort-on-error", "--", "git"]),
+            "bad",
+            &test_cwd(),
+        )
+        .is_err()
+    );
+    assert!(matches!(
         parse(strings(["repo", "create", "repos/app"])).request,
         CliRequest::CreateRepo(_)
     ));
@@ -483,7 +513,7 @@ pub(crate) fn parse(args: Vec<String>) -> CliInvocation {
 }
 
 pub(crate) fn parse_result(args: Vec<String>) -> Result<CliInvocation, CliError> {
-    parse_args_with_request_id(args, "req_test", Path::new("/cwd"))
+    parse_args_with_request_id(args, "req_test", &test_cwd())
 }
 
 pub(crate) fn strings<const N: usize>(items: [&str; N]) -> Vec<String> {

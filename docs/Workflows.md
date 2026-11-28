@@ -141,10 +141,11 @@ Run a shell command that uses GWZ environment variables:
 gwz forall -c 'echo "$GWZ_MEMBER_PATH"; git rev-parse --short HEAD'
 ```
 
-Continue through failures and report the failed members at the end:
+Every selected member runs even when one fails; the failed members are reported
+at the end. Stop at the first failure instead:
 
 ```sh
-gwz --partial forall -- cargo test
+gwz forall --abort-on-error -- cargo test
 ```
 
 ## Script Member Paths

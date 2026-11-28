@@ -34,7 +34,8 @@ pub(crate) fn root_help_is_a_navigation_map_with_all_top_level_commands() {
 
 #[test]
 pub(crate) fn cli_reference_doc_matches_generated_clap_help() {
-    let checked_in = include_str!("../../docs/CLI.md");
+    // A Windows checkout with core.autocrlf rewrites the file with CRLF endings.
+    let checked_in = include_str!("../../docs/CLI.md").replace("\r\n", "\n");
 
     assert_eq!(
         checked_in,

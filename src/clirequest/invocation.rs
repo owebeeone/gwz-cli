@@ -149,7 +149,12 @@ impl Cli {
                 },
             )),
             CommandArgs::Hook(args) => args.request(),
-            CommandArgs::Init(args) => args.request(meta, workspace_root),
+            CommandArgs::Init(args) => args.request(
+                meta,
+                workspace_root,
+                self.global.root.is_some(),
+                current_dir,
+            ),
             CommandArgs::Clone(args) => args.request(meta),
             CommandArgs::Add(args) => args.request(meta, current_dir),
             CommandArgs::Repo(args) => args.request(meta),
@@ -158,6 +163,11 @@ impl Cli {
             CommandArgs::Forall(args) => {
                 if self.global.json || self.global.jsonl {
                     return Err(CliError::new("forall does not support --json/--jsonl"));
+                }
+                if self.global.partial && args.abort_on_error {
+                    return Err(CliError::new(
+                        "--partial and --abort-on-error cannot be combined",
+                    ));
                 }
                 let (mode, command) = match (&args.command_string, args.command.is_empty()) {
                     (Some(script), true) => (gwz_core::ExecMode::Shell, vec![script.clone()]),
@@ -178,7 +188,7 @@ impl Cli {
                     projects: args.projects.clone(),
                     mode,
                     command,
-                    continue_on_fail: self.global.partial,
+                    continue_on_fail: !args.abort_on_error,
                     no_banner: args.no_banner,
                 })
             }

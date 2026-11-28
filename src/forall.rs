@@ -32,6 +32,12 @@ pub(crate) struct ForallArgs {
         help = "Suppress the per-member `=== <path> ===` banner"
     )]
     pub(crate) no_banner: bool,
+
+    #[arg(
+        long = "abort-on-error",
+        help = "Stop at the first target whose command fails instead of running every target"
+    )]
+    pub(crate) abort_on_error: bool,
 }
 
 /// Resolve members + run the command, returning a `CliResponse` whose envelope carries the
@@ -73,6 +79,7 @@ pub(crate) fn execute_forall(
         return planned_forall(meta, mode, command, &members, operation_id);
     }
 
+    let selected = members.len();
     let request = ExecRequest {
         meta: meta.clone(),
         mode,
@@ -94,6 +101,14 @@ pub(crate) fn execute_forall(
     };
     let summary = if failures.is_empty() {
         String::new()
+    } else if results.len() < selected {
+        format!(
+            "{}/{} failed: {}; stopped by --abort-on-error, {} not run",
+            failures.len(),
+            results.len(),
+            failures.join(", "),
+            selected - results.len()
+        )
     } else {
         format!(
             "{}/{} failed: {}",
@@ -197,9 +212,9 @@ pub(crate) fn filter_projects(
 
 /// Run `req.command` in each member: cwd = member abspath, with `GWZ_MEMBER_*`/`GWZ_ROOT` env and
 /// (argv mode) `{@}` → member path. Child stdio is **inherited** (streamed live); a
-/// `=== <path> ===` banner goes to **stderr** per member unless `no_banner`. Stops at the first
-/// failing member unless `req.continue_on_fail` (the `--partial` global). Returns one `ExecResult`
-/// per member actually run.
+/// `=== <path> ===` banner goes to **stderr** per member unless `no_banner`. Runs every member
+/// unless `req.continue_on_fail` is false (`--abort-on-error`), which stops at the first failing
+/// member. Returns one `ExecResult` per member actually run.
 pub(crate) fn run_forall(req: &ExecRequest, no_banner: bool, root: &str) -> Vec<ExecResult> {
     let continue_on_fail = req.continue_on_fail.unwrap_or(false);
     let mut results = Vec::with_capacity(req.members.len());

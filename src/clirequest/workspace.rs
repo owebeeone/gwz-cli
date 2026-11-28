@@ -40,6 +40,8 @@ impl InitArgs {
         &self,
         meta: gwz_core::RequestMeta,
         workspace_root: String,
+        explicit_root: bool,
+        current_dir: &std::path::Path,
     ) -> Result<CliRequest, CliError> {
         if self.update {
             if !self.urls.is_empty() {
@@ -54,7 +56,45 @@ impl InitArgs {
                 meta,
                 commit: self.commit,
             })
-        } else if self.urls.is_empty() {
+        } else {
+            let (workspace_root, urls) =
+                self.split_directory_operand(workspace_root, explicit_root, current_dir)?;
+            self.create_request(meta, workspace_root, urls)
+        }
+    }
+
+    /// `gwz init foo` creates the workspace in `foo`, as `git init foo` does. The
+    /// first operand is that directory unless it is a source: URL-shaped, or an
+    /// existing local Git repository or file. Later operands are always sources.
+    fn split_directory_operand<'a>(
+        &'a self,
+        workspace_root: String,
+        explicit_root: bool,
+        current_dir: &std::path::Path,
+    ) -> Result<(String, &'a [String]), CliError> {
+        let Some((first, rest)) = self.urls.split_first() else {
+            return Ok((workspace_root, &self.urls));
+        };
+        if is_init_source(first, current_dir) {
+            return Ok((workspace_root, &self.urls));
+        }
+        if explicit_root {
+            return Err(CliError::new(format!(
+                "'{first}' names a workspace directory, which cannot be combined with --root"
+            )));
+        }
+        let directory = gwz_core::workspace_ops::resolve_invocation_path(current_dir, first)
+            .map_err(CliError::from_model)?;
+        Ok((directory.to_string_lossy().into_owned(), rest))
+    }
+
+    fn create_request(
+        &self,
+        meta: gwz_core::RequestMeta,
+        workspace_root: String,
+        urls: &[String],
+    ) -> Result<CliRequest, CliError> {
+        if urls.is_empty() {
             Ok(CliRequest::CreateWorkspace(
                 gwz_core::CreateWorkspaceRequest {
                     meta,
@@ -67,8 +107,7 @@ impl InitArgs {
                 gwz_core::InitFromSourcesRequest {
                     meta,
                     workspace_root,
-                    sources: self
-                        .urls
+                    sources: urls
                         .iter()
                         .cloned()
                         .map(|url| {
@@ -103,6 +142,27 @@ impl CloneArgs {
         };
         Ok(CliRequest::CloneWorkspace { meta, url, target })
     }
+}
+
+/// A source operand is URL-shaped (`scheme://...`, `file:...`, or git's
+/// scp-like `[user@]host:path`, where the colon comes before any slash and a
+/// one-letter prefix is a Windows drive), or an existing local path that git
+/// could clone: a file (a bundle) or a repository directory.
+pub(crate) fn is_init_source(operand: &str, current_dir: &std::path::Path) -> bool {
+    if operand.contains("://") || operand.starts_with("file:") {
+        return true;
+    }
+    if let Some(colon) = operand.find(':') {
+        let before = &operand[..colon];
+        if before.len() > 1 && !before.contains(['/', '\\']) {
+            return true;
+        }
+    }
+    let path = current_dir.join(operand);
+    if path.is_file() {
+        return true;
+    }
+    path.join(".git").exists() || (path.join("HEAD").is_file() && path.join("objects").is_dir())
 }
 
 pub(crate) fn init_source_path(path_prefix: &str, url: &str) -> Result<Option<String>, CliError> {
