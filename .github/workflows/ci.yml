@@ -12,7 +12,10 @@ jobs:
     # workspace tuple by gwz-dev's "GWZ workspace recovery" run on every root
     # push; this repository's Python modules need only this checkout and
     # Python. Name each new test module here.
+    # Its fixtures read main's Cargo.toml (the sibling gwz-core path), so it
+    # runs on main and on pull requests into main, not on the release lineage.
     name: Release script unit tests
+    if: github.ref_name == 'main' || github.base_ref == 'main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
