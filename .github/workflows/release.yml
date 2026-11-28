@@ -77,6 +77,13 @@ jobs:
       - id: plan
         run: |
           dist host --steps=create "${{ steps.release-tag.outputs.tag-flag }}" --output-format=json > plan-dist-manifest.json
+          # dist 0.31 builds aarch64-apple-darwin on macos-14, an image GitHub no
+          # longer serves (gwz 1.0.20's first run never started that job). The
+          # plan comes from the tag's dist config, so a retry of an existing tag
+          # needs the rewrite here, in the workflow the retry runs.
+          jq '(.ci.github.artifacts_matrix.include[]? | select(.runner == "macos-14") | .runner) |= "macos-15"' \
+            plan-dist-manifest.json > plan-dist-manifest.rewritten.json
+          mv plan-dist-manifest.rewritten.json plan-dist-manifest.json
           echo "dist ran successfully"
           cat plan-dist-manifest.json
           echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
