@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, release, 'hotfix/**']
 permissions:
   contents: read
 jobs:
@@ -23,3 +23,47 @@ jobs:
           python-version: '3.11'
       - name: Release script unit tests
         run: python -m unittest scripts/test_release.py -v
+
+  windows-tests:
+    # The Rust unit and integration tests on native Windows. They run on the
+    # release lineage (hotfix branches, `release`, and pull requests into
+    # it), where gwz-cli builds on its own against the gwz-core version its
+    # Cargo.toml pins from crates.io; the tests read gwz-core's protocol
+    # fixtures from a sibling checkout of that version's tag. main builds
+    # only inside the gwz-dev workspace, so this job skips it. 85 tests that
+    # had failed on Windows unnoticed motivated it (gwz 1.0.20).
+    name: Rust tests (Windows)
+    if: github.ref_name == 'release' || startsWith(github.ref_name, 'hotfix/') || github.base_ref == 'release'
+    runs-on: windows-2022
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - name: enable windows longpaths
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v6
+        with:
+          path: gwz-cli
+          persist-credentials: false
+      - name: Resolve the pinned gwz-core tag
+        id: core
+        shell: bash
+        run: |
+          version="$(sed -n 's/^gwz-core = "=\([0-9][0-9.]*\)"$/\1/p' gwz-cli/Cargo.toml)"
+          test -n "$version" || { echo "gwz-cli/Cargo.toml does not pin gwz-core = \"=X.Y.Z\"" >&2; exit 1; }
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          repository: owebeeone/gwz-core
+          ref: ${{ steps.core.outputs.tag }}
+          path: gwz-core
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Test identity for commits the tests make
+        shell: bash
+        run: |
+          git config --global user.name "gwz CI"
+          git config --global user.email "ci@invalid"
+      - name: Rust tests
+        shell: bash
+        working-directory: gwz-cli
+        run: cargo test --locked

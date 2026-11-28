@@ -198,7 +198,12 @@ fn push_and_pull_request_ci_runs_the_release_script_unit_tests() {
     // tuple by gwz-dev's root push), and it names its unittest modules one
     // by one, so a module nobody adds here never runs in CI.
     assert!(has_line(CI_WORKFLOW, "pull_request:"));
-    assert!(has_line(CI_WORKFLOW, "branches: [main]"));
+    assert!(has_line(
+        CI_WORKFLOW,
+        "branches: [main, release, 'hotfix/**']"
+    ));
+    assert!(has_line(CI_WORKFLOW, "runs-on: windows-2022"));
+    assert!(has_line(CI_WORKFLOW, "run: cargo test --locked"));
     assert!(CI_WORKFLOW.contains("uses: actions/setup-python@v5"));
     assert!(has_line(
         CI_WORKFLOW,
