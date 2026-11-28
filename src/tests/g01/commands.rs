@@ -185,6 +185,36 @@ pub(crate) fn parses_command_matrix() {
         CliRequest::Forall { ref projects, .. } if projects.len() == 2
     ));
     assert!(matches!(
+        parse(strings(["forall", "--", "git", "grep", "x"])).request,
+        CliRequest::Forall {
+            continue_on_fail: true,
+            ..
+        }
+    ));
+    assert!(matches!(
+        parse(strings([
+            "forall",
+            "--abort-on-error",
+            "--",
+            "git",
+            "grep",
+            "x"
+        ]))
+        .request,
+        CliRequest::Forall {
+            continue_on_fail: false,
+            ..
+        }
+    ));
+    assert!(
+        parse_args_with_request_id(
+            strings(["--partial", "forall", "--abort-on-error", "--", "git"]),
+            "bad",
+            std::path::Path::new("/cwd"),
+        )
+        .is_err()
+    );
+    assert!(matches!(
         parse(strings(["repo", "create", "repos/app"])).request,
         CliRequest::CreateRepo(_)
     ));

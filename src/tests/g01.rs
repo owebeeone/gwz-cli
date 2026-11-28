@@ -683,3 +683,101 @@ fn auth_identity_parses_set_get_unset_and_selection() {
         .is_err()
     );
 }
+
+#[test]
+pub(crate) fn init_directory_operand_creates_the_workspace_there() {
+    let invocation =
+        parse_args_with_request_id(strings(["init", "foo"]), "req_test", Path::new("/cwd"))
+            .unwrap();
+    let CliRequest::CreateWorkspace(request) = invocation.request else {
+        panic!("expected create workspace");
+    };
+    assert_eq!(Path::new(&request.workspace_root), Path::new("/cwd/foo"));
+
+    let invocation = parse_args_with_request_id(
+        strings(["init", "foo", "git@github.com:org/app.git"]),
+        "req_test",
+        Path::new("/cwd"),
+    )
+    .unwrap();
+    let CliRequest::InitFromSources(request) = invocation.request else {
+        panic!("expected init from sources");
+    };
+    assert_eq!(Path::new(&request.workspace_root), Path::new("/cwd/foo"));
+    let urls: Vec<_> = request
+        .sources
+        .iter()
+        .map(|source| source.url.as_str())
+        .collect();
+    assert_eq!(urls, ["git@github.com:org/app.git"]);
+}
+
+#[test]
+pub(crate) fn init_url_operands_stay_sources_in_the_current_directory() {
+    for url in [
+        "git@github.com:org/app.git",
+        "github.com:org/app.git",
+        "https://github.com/org/app.git",
+        "ssh://git@github.com/org/app.git",
+        "file:///srv/app.git",
+    ] {
+        let invocation =
+            parse_args_with_request_id(strings(["init", url]), "req_test", Path::new("/cwd"))
+                .unwrap();
+        let CliRequest::InitFromSources(request) = invocation.request else {
+            panic!("expected init from sources for {url}");
+        };
+        assert_eq!(
+            Path::new(&request.workspace_root),
+            Path::new("/cwd"),
+            "{url}"
+        );
+        assert_eq!(request.sources.len(), 1, "{url}");
+        assert_eq!(request.sources[0].url, url);
+    }
+}
+
+#[test]
+pub(crate) fn init_directory_operand_refuses_root() {
+    let error = parse_args_with_request_id(
+        strings(["--root", "/tmp/gwz-test", "init", "foo"]),
+        "req_test",
+        Path::new("/cwd"),
+    )
+    .unwrap_err();
+    assert!(error.message.contains("--root"), "{}", error.message);
+}
+
+#[test]
+pub(crate) fn init_existing_local_repository_is_a_source() {
+    let base = std::env::temp_dir().join(format!("gwz-init-operand-{}", std::process::id()));
+    let repo = base.join("app");
+    let bare = base.join("lib.git");
+    let plain = base.join("plain");
+    fs::create_dir_all(repo.join(".git")).unwrap();
+    fs::create_dir_all(bare.join("objects")).unwrap();
+    fs::write(bare.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+    fs::create_dir_all(&plain).unwrap();
+
+    assert!(crate::is_init_source("app", &base));
+    assert!(crate::is_init_source("lib.git", &base));
+    assert!(!crate::is_init_source("plain", &base));
+    assert!(!crate::is_init_source("missing", &base));
+    assert!(!crate::is_init_source("C:/work/foo", &base));
+    assert!(!crate::is_init_source("./foo:bar", &base));
+
+    let invocation =
+        parse_args_with_request_id(strings(["init", "app"]), "req_test", &base).unwrap();
+    let CliRequest::InitFromSources(request) = invocation.request else {
+        panic!("expected init from sources");
+    };
+    assert_eq!(request.sources[0].url, "app");
+
+    let invocation =
+        parse_args_with_request_id(strings(["init", "plain"]), "req_test", &base).unwrap();
+    let CliRequest::CreateWorkspace(request) = invocation.request else {
+        panic!("expected create workspace");
+    };
+    assert_eq!(Path::new(&request.workspace_root), plain.as_path());
+    fs::remove_dir_all(&base).unwrap();
+}
