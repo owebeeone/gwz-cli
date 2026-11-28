@@ -203,7 +203,10 @@ fn push_and_pull_request_ci_runs_the_release_script_unit_tests() {
         "branches: [main, release, 'hotfix/**']"
     ));
     assert!(has_line(CI_WORKFLOW, "runs-on: windows-2022"));
-    assert!(has_line(CI_WORKFLOW, "run: cargo test --locked --no-fail-fast"));
+    assert!(has_line(
+        CI_WORKFLOW,
+        "run: cargo test --locked --no-fail-fast"
+    ));
     assert!(CI_WORKFLOW.contains("uses: actions/setup-python@v5"));
     assert!(has_line(
         CI_WORKFLOW,

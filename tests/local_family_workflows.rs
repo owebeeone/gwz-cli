@@ -161,7 +161,11 @@ fn the_verbatim_lifecycle_is_served_end_to_end() {
         members[1]["path"]
     );
     assert_eq!(
-        json["local_family_root_path"].as_str().map(PathBuf::from),
+        // Both sides canonical: a Windows temp directory may be reached through
+        // an 8.3 short name (RUNNER~1) that canonicalize expands.
+        json["local_family_root_path"]
+            .as_str()
+            .map(|root| without_verbatim(PathBuf::from(root).canonicalize().unwrap())),
         Some(without_verbatim(temp.path().canonicalize().unwrap())),
         "the observed root travels beside the rows"
     );
