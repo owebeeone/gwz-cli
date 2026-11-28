@@ -193,7 +193,10 @@ pub(crate) fn merge_renderers_report_open_status_and_structured_drift() {
     let human = render_response(&cli, OutputMode::Human);
     assert_eq!(
         human,
-        include_str!("../../tests/fixtures/merge_status_human.txt").trim_end()
+        // CRLF in a Windows checkout with core.autocrlf.
+        include_str!("../../tests/fixtures/merge_status_human.txt")
+            .replace("\r\n", "\n")
+            .trim_end()
     );
     assert!(human.contains("gwz merge --status"));
     assert!(human.contains("gwz merge --continue"));

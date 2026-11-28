@@ -69,4 +69,4 @@ jobs:
       - name: Rust tests
         shell: bash
         working-directory: gwz-cli
-        run: cargo test --locked
+        run: cargo test --locked --no-fail-fast
