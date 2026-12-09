@@ -9,6 +9,34 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.0.21: SSH works again on Windows
+
+1.0.21 (2026-12-09) is a patch release on 1.0.20. It changes no command, flag
+or output format.
+
+GitHub and other Git hosts now accept only modern SSH key exchanges:
+`curve25519-sha256`, `ecdh-sha2-nistp256/384/521` and the post-quantum hybrids.
+The diffie-hellman-group key exchanges are gone. On Windows, gwz 1.0.20 and
+earlier offered only those diffie-hellman-group methods, so every SSH fetch,
+pull and push from Windows failed with "Unable to exchange encryption keys".
+macOS and Linux were not affected.
+
+The Windows build of 1.0.21 enables the ECDH key exchanges
+(`ecdh-sha2-nistp256/384/521`), which these hosts still accept:
+
+- **The Windows release binaries are fixed.** Install 1.0.21 with the
+  PowerShell installer or from the release zip.
+- **Windows 10 or later is required** for these key exchanges.
+- **`cargo install gwz` on Windows needs one environment variable.** The
+  setting is build configuration that the crates.io package does not carry, so
+  set it before installing:
+  `CFLAGS_x86_64_pc_windows_msvc=-DLIBSSH2_ECDSA_WINCNG`.
+- **A rare single failure is still possible.** The Windows SSH library still
+  ends about one key exchange in a hundred on its own side. Running the command
+  again succeeds.
+
+The Python driver (`gwz-py` 1.0.21) is built the same way.
+
 ## 1.0.20: `gwz init DIR`, `forall` runs every target, and searching a workspace
 
 1.0.20 (2026-11-28) is a patch release on 1.0.19. It changes what two commands do,
