@@ -1,0 +1,18 @@
+# Windows SSH key exchange (1.0.21).
+#
+# libssh2-sys builds libssh2 with the WinCNG crypto backend on Windows. WinCNG
+# has no curve25519, and libssh2 compiles its ECDH key exchanges out unless
+# LIBSSH2_ECDSA_WINCNG is defined (they need Windows 10 or later). Without the
+# define, gwz on Windows offers only the diffie-hellman-group key exchanges,
+# which GitHub and other hosts no longer accept, and every SSH connection fails
+# with "Unable to exchange encryption keys". With it, gwz also offers
+# ecdh-sha2-nistp256/384/521, which those hosts still accept.
+#
+# cc reads CFLAGS_<target> when it builds libssh2 (and libgit2) for that target.
+# This file applies to builds from a checkout, including the release
+# workflow's; it is not part of the crates.io package, so `cargo install gwz`
+# needs the same variable set by hand on Windows:
+#   CFLAGS_x86_64_pc_windows_msvc=-DLIBSSH2_ECDSA_WINCNG
+# tests/windows_ssh_build_config.rs keeps this setting from being dropped.
+[env]
+CFLAGS_x86_64_pc_windows_msvc = "-DLIBSSH2_ECDSA_WINCNG"
