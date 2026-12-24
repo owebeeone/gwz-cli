@@ -91,6 +91,17 @@ with `gwz merge --remote <name>` instead; see [`gwz merge`](merge.md) and
   workspace-wide status, continue, abort, and preservation.
 - Other sync policies retain their existing behavior. In particular, rebase
   can still stop in native Git conflict state.
+- Once repositories have started to move, a member that fails does not stop
+  the others. It is reported as `Failed` with its error, the workspace lock
+  records the commit every member is really on, and the result is `Partial`,
+  or `Failed` when nothing moved; both exit with code 1. If the root moved but
+  finishing it or writing the lock failed, the root has a `Failed` row of its
+  own. A root that cannot be updated still stops the pull before any member
+  moves.
+- Except with `--sync reset`, pull overwrites and removes no file that Git does
+  not track. A file that appears in the way while the pull is running makes
+  that repository fail and stays where it is. Tracked files the update had
+  already removed can then be restored with `git restore .`.
 - Use `--dry-run` before large pulls.
 - Use `--jobs`, `--max-per-host`, `--progress-interval`, and `--ssh-timeout`
   to tune network behavior.
