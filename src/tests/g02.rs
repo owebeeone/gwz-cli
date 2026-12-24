@@ -1,5 +1,6 @@
 use super::*;
 
+mod non_unicode_paths;
 mod partial_errors;
 mod push_check_remotes;
 mod shared_rendering;

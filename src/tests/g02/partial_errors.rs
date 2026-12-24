@@ -131,7 +131,12 @@ fn a_partial_stash_prints_no_copy() {
 fn a_failed_status_lists_each_issue_once() {
     let members = vec![
         row("mem_app", "app", Failed, Some("cannot read HEAD")),
-        row("mem_lib", "lib", Rejected, Some("status supports git members only")),
+        row(
+            "mem_lib",
+            "lib",
+            Rejected,
+            Some("status supports git members only"),
+        ),
     ];
     let failed = copying(
         gwz_core::AggregateStatus::Failed,
