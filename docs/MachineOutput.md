@@ -78,8 +78,8 @@ copy of that entry's `error`, field for field, so it names its repository in
 `member_id`, `member_path` and `target_kind` (`Member`, or `Root` for the
 workspace root). The member entries keep their own `error`. A script can read
 `errors` alone to learn which repositories failed and why. Abbreviated, a
-`Failed` fetch in which every remote refused; the root has no remote, so its
-row is `Noop`:
+`Failed` fetch in which no remote could be reached; the root has no remote, so
+its row is `Noop`:
 
 ```json
 {
@@ -92,7 +92,7 @@ row is `Noop`:
       "member_path": "app",
       "status": "Failed",
       "error": {
-        "code": "RemoteRejected",
+        "code": "RemoteUnreachable",
         "message": "member 'mem_app' at 'app': connection refused",
         "member_id": "mem_app",
         "member_path": "app",
@@ -106,7 +106,7 @@ row is `Noop`:
       "member_path": "lib",
       "status": "Failed",
       "error": {
-        "code": "RemoteRejected",
+        "code": "RemoteUnreachable",
         "message": "member 'mem_lib' at 'lib': connection refused",
         "member_id": "mem_lib",
         "member_path": "lib",
@@ -118,7 +118,7 @@ row is `Noop`:
   ],
   "errors": [
     {
-      "code": "RemoteRejected",
+      "code": "RemoteUnreachable",
       "message": "member 'mem_app' at 'app': connection refused",
       "member_id": "mem_app",
       "member_path": "app",
@@ -127,7 +127,7 @@ row is `Noop`:
       "record_context": null
     },
     {
-      "code": "RemoteRejected",
+      "code": "RemoteUnreachable",
       "message": "member 'mem_lib' at 'lib': connection refused",
       "member_id": "mem_lib",
       "member_path": "lib",

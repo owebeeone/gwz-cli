@@ -40,7 +40,7 @@ status: Partial
 mem_core   gwz-core  90ef552..330a174  (origin/main, +0 -3)
 mem_cli    gwz-cli   no change         (origin/main, +0 -0)
 mem_local  local     no upstream
-mem_priv   private   failed            RemoteRejected: member 'mem_priv' at 'private': failed to connect to 127.0.0.1: Connection refused
+mem_priv   private   failed            RemoteUnreachable: member 'mem_priv' at 'private': failed to connect to 127.0.0.1: Connection refused
 ```
 
 - `<before>..<after>` — the remote-tracking ref moved, abbreviated as `git`
@@ -53,7 +53,9 @@ mem_priv   private   failed            RemoteRejected: member 'mem_priv' at 'pri
 - `no upstream` — the repository has no fetch remote, or no attached branch
   whose tracking ref could move. A reported row, not a failure: one local-only
   member does not break a whole-workspace observation.
-- `failed` — the remote refused, or the fetch errored, with the reason.
+- `failed` — the remote refused, or the fetch errored, with the reason. The
+  code tells an unreachable host, a timeout, a refused sign-in and a refusal
+  by the server apart.
 - `would contact <remote>` — `--dry-run` only. The repository was not
   contacted; see below.
 - `(<remote>/<branch>, +A -B)` — how far the current branch is ahead of and
