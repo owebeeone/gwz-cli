@@ -33,7 +33,8 @@ jobs:
     # it), where gwz-cli builds on its own against the gwz-core version its
     # Cargo.toml pins from crates.io; the tests read gwz-core's protocol
     # fixtures from a sibling checkout of that version's tag. main builds
-    # only inside the gwz-dev workspace, so this job skips it. 85 tests that
+    # only inside the gwz-dev workspace, so this job skips it (the job below
+    # covers it). 85 tests that
     # had failed on Windows unnoticed motivated it (gwz 1.0.20).
     name: Rust tests (Windows)
     if: github.ref_name == 'release' || startsWith(github.ref_name, 'hotfix/') || github.base_ref == 'release'
@@ -58,6 +59,38 @@ jobs:
         with:
           repository: owebeeone/gwz-core
           ref: ${{ steps.core.outputs.tag }}
+          path: gwz-core
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Test identity for commits the tests make
+        shell: bash
+        run: |
+          git config --global user.name "gwz CI"
+          git config --global user.email "ci@invalid"
+      - name: Rust tests
+        shell: bash
+        working-directory: gwz-cli
+        run: cargo test --locked --no-fail-fast
+
+  windows-tests-main:
+    # The same tests for main, which `windows-tests` skips: main builds against
+    # gwz-core's main by path, so that is checked out beside it, not a tag.
+    name: Rust tests (Windows, main)
+    if: github.ref_name == 'main' || github.base_ref == 'main'
+    runs-on: windows-2022
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - name: enable windows longpaths
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v6
+        with:
+          path: gwz-cli
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: owebeeone/gwz-core
+          ref: main
           path: gwz-core
           fetch-depth: 1
           persist-credentials: false

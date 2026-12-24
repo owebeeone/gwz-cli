@@ -213,3 +213,19 @@ fn push_and_pull_request_ci_runs_the_release_script_unit_tests() {
         "run: python -m unittest scripts/test_release.py -v"
     ));
 }
+
+#[test]
+fn push_and_pull_request_ci_tests_main_on_windows_beside_gwz_core_main() {
+    // `windows-tests` builds the release lineage against the gwz-core version
+    // Cargo.toml pins and skips main, whose gwz-core is main's own. This job
+    // covers main, on pushes to it and pull requests into it.
+    let job = job_lines(CI_WORKFLOW, "windows-tests-main");
+    let has = |expected: &str| job.iter().any(|line| line.trim() == expected);
+    assert!(has(
+        "if: github.ref_name == 'main' || github.base_ref == 'main'"
+    ));
+    assert!(has("runs-on: windows-2022"));
+    assert!(has("repository: owebeeone/gwz-core"));
+    assert!(has("ref: main"));
+    assert!(has("run: cargo test --locked --no-fail-fast"));
+}
