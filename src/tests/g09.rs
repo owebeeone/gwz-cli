@@ -4,7 +4,7 @@
 use std::io;
 use std::path::Path;
 
-use clap::CommandFactory;
+use clap::{CommandFactory, Parser};
 
 use super::*;
 use crate::tests::g01::{TempDir, request_meta, strings};
@@ -839,5 +839,17 @@ fn successful_empty_log_emits_no_stdout_and_releases() {
             )
             .is_err(),
         "successful human output must release the drained spool"
+    );
+}
+
+#[test]
+fn ssh_timeout_help_states_the_nine_second_default() {
+    let short = Cli::try_parse_from(["gwz", "fetch", "-h"])
+        .expect_err("short help")
+        .to_string();
+    let short = short.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        short.contains("after N seconds (0 = no timeout, default 9)"),
+        "{short}"
     );
 }

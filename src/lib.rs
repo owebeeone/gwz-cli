@@ -172,9 +172,13 @@ pub fn run() {
     };
     // Bound stalled SSH/network reads (libssh2 has no timeout by default, so a missing
     // ssh-agent identity or unreachable host would hang forever). Set once, before any
-    // operation spawns threads. `--ssh-timeout` is in seconds (0 disables); default 3s.
-    let ssh_timeout_ms =
-        (cli.global.ssh_timeout.unwrap_or(3).saturating_mul(1000)).clamp(0, i32::MAX as i64) as i32;
+    // operation spawns threads. `--ssh-timeout` is in seconds (0 disables); default 9s.
+    let ssh_timeout_ms = cli
+        .global
+        .ssh_timeout
+        .map_or(gwz_core::git::DEFAULT_SERVER_TIMEOUT_MS, |seconds| {
+            seconds.saturating_mul(1000).clamp(0, i32::MAX as i64) as i32
+        });
     gwz_core::git::set_server_timeout_ms(ssh_timeout_ms);
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,

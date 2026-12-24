@@ -48,6 +48,6 @@ bytes and passphrases are never included; public fingerprints appear only when
 known from the actual credential.
 
 `--ssh-timeout SECONDS` sets the native connection/read timeout at process startup
-(default: 3 seconds; 0 disables it). Python applications must configure it before
+(default: 9 seconds; 0 disables it). Python applications must configure it before
 creating a native backend. Once fixed, later calls may repeat the same value but
 cannot change the process setting while other requests could be running.
