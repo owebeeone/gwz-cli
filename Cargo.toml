@@ -41,6 +41,7 @@ path = "src/main.rs"
 clap = { version = "4", features = ["derive", "wrap_help"] }
 console = "0.16"
 gwz-core = { path = "../gwz-core" }
+gwz-git-url = { path = "../gwz-crates/crates/gwz-git-url", version = "0.1.0" }
 serde_json = "1"
 
 [dev-dependencies]
