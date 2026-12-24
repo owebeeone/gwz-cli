@@ -49,7 +49,14 @@ fn a_server_that_never_answers_times_out() {
     // Nobody accepts: the system completes the connection and that is all.
     let silent = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = silent.local_addr().unwrap();
-    for scheme in ["http", "ssh"] {
+    // On Windows libgit2 waits for ever on HTTP (`TIMEOUT_INFINITE`,
+    // `transports/winhttp.c`), whatever gwz sets.
+    let schemes: &[&str] = if cfg!(windows) {
+        &["ssh"]
+    } else {
+        &["http", "ssh"]
+    };
+    for scheme in schemes {
         let url = format!("{scheme}://{address}/r.git");
         workspace.every_command_reports(&url, SHORT, "RemoteTimedOut");
     }
@@ -59,7 +66,13 @@ fn a_server_that_never_answers_times_out() {
 fn a_server_that_hangs_up_loses_the_connection_or_fails_the_handshake() {
     let workspace = Workspace::new();
     let http = Server::new(|mut stream| drop(read_request(&mut stream)));
-    workspace.every_command_reports(&http.url("http"), PATIENT, "ConnectionLost");
+    // Windows has one text for no answer and for one that is not HTTP.
+    let lost = if cfg!(windows) {
+        "RemoteProtocolError"
+    } else {
+        "ConnectionLost"
+    };
+    workspace.every_command_reports(&http.url("http"), PATIENT, lost);
     if !cfg!(windows) {
         // In the middle of an answer. Not tried with WinHTTP.
         let cut = Server::new(|mut stream| {
