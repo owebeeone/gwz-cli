@@ -232,7 +232,14 @@ What happened, in order:
 
 1. GWZ paired every selected repository with its counterpart in `A` by
    recorded member identity, not by path, and refused before any transfer if
-   the two workspaces were no longer the same shape.
+   the two workspaces were no longer the same shape: `A` records a member
+   this workspace lacks, or a member sits at different paths or comes from a
+   different source on the two sides. A member only this workspace records,
+   such as one registered after `A` was cloned, has nothing to import. The
+   merge leaves it out and unchanged, and its summary message
+   (`meta.message` in `--json` output) reports it as
+   `<path> (<id>): not in source lane; unchanged`. Naming it with `--target`
+   is refused before any transfer.
 2. For each pair it fetched the source commit — `A`'s HEAD, or the ref you
    named — into the receiving repository under one fresh import name,
    `refs/gwz/local-imports/<transfer-id>`, and verified that what arrived is
@@ -531,8 +538,7 @@ disbanded local family fam_3fa95fa799ee9ec5b04999adba13e651: 1 pointer(s) and 1 
 Afterwards every directory is an ordinary, unrelated GWZ workspace. Family
 names stop resolving: `gwz merge --remote A` becomes a family miss, and
 `--remote A` on `pull` or `push` falls through to ordinary Git remote
-resolution (`GitCommandFailed: remote 'A' does not exist` unless a Git remote of
-that name exists). Disband
+resolution (`MissingRemote` unless a Git remote of that name exists). Disband
 can be repeated after an error, and it never deletes a directory.
 
 ## The Deletion Position, In Plain Terms
@@ -624,7 +630,7 @@ before anything is written. The messages are what the current build prints.
   Git remote answers:
 
   ```text
-  gwz: GitCommandFailed: remote 'A' does not exist
+  gwz: MissingRemote: missing remote 'A'
   ```
 
   Integrate from the receiving side with `gwz merge --remote <name>` instead.

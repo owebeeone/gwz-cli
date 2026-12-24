@@ -144,6 +144,11 @@ before it has a selection at all, such as no workspace under the current
 directory or an unknown member id, is a typed error and exits `1`, as it does
 on every verb. A dry run shares these codes with the live run it rehearses.
 
+Every repository's selected SSH key file (`--identity`, `--remote-identity` or
+the configured identity) is checked before any repository is contacted, as
+`pull` and `push` do. An unusable key stops the whole request with
+`PermissionDenied`, and no remote-tracking ref moves.
+
 ## See also
 
 - [`gwz pull`](pull.md) — integrate what a fetch showed you.
