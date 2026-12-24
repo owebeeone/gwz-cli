@@ -156,7 +156,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz auth identity`
@@ -267,7 +267,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz add`
@@ -389,7 +389,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz add src/main.rs
@@ -524,7 +524,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz branch                         list branches
@@ -636,7 +636,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz clone`
@@ -774,7 +774,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz clone git@github.com:org/workspace.git
@@ -899,7 +899,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz diff`
@@ -1121,7 +1121,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz diff
@@ -1272,7 +1272,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz fetch
@@ -1399,7 +1399,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz hook`
@@ -1514,7 +1514,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz hook claude-code`
@@ -1641,7 +1641,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Each hook logs one line per decision: to `<root>/.gwz/claude-hooks.log` in a
 workspace, and to `~/.claude/gwz-lane-hooks.log` otherwise, or wherever --log
@@ -1787,7 +1787,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   echo '{"name":"fix-123","session_id":"abc"}' | gwz hook claude-code worktree-create
@@ -1911,7 +1911,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   echo '{"worktree_path":"/path/to/lane"}' | gwz hook claude-code worktree-remove
@@ -2087,7 +2087,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz hook claude-code setup --project
@@ -2264,7 +2264,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz init
@@ -2393,7 +2393,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz local clone A ../gwz-dev-A
@@ -2580,7 +2580,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz local clone A ../gwz-dev-A
@@ -2717,7 +2717,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Example:
   gwz local list
@@ -2877,7 +2877,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz local dispose C
@@ -3010,7 +3010,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Example:
   gwz local disband
@@ -3124,7 +3124,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz log`
@@ -3297,7 +3297,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz log
@@ -3446,7 +3446,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz materialize
@@ -3605,7 +3605,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz pull`
@@ -3720,7 +3720,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz pull --head
@@ -3852,7 +3852,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz push
@@ -3980,7 +3980,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz repo clone git@github.com:org/shared-lib.git libs/shared
@@ -4109,7 +4109,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz repo add repos/app
@@ -4236,7 +4236,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz repo clone git@github.com:org/shared-lib.git
@@ -4359,7 +4359,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz repo create repos/new-service
@@ -4476,7 +4476,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz repo detach mem_shared
@@ -4593,7 +4593,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz repo detach mem_shared
@@ -4724,7 +4724,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz repo sync
@@ -4853,7 +4853,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz snapshot before-refactor
@@ -4979,7 +4979,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz stash push
@@ -5101,7 +5101,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz stash list`
@@ -5207,7 +5207,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz stash apply`
@@ -5314,7 +5314,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz stash pop`
@@ -5421,7 +5421,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz stash drop`
@@ -5528,7 +5528,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 ```
 
 ### `gwz status`
@@ -5651,7 +5651,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz status
@@ -5793,7 +5793,7 @@ Global Options:
       --ssh-timeout <secs>
           Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
           timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 3.
+          hang forever. 0 disables the timeout. Defaults to 9.
 
 Examples:
   gwz tag v1                      create v1 across members (and the committed root)
