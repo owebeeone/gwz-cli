@@ -155,8 +155,11 @@ pub(crate) use url_scheme_arg::*;
 
 pub use cli_reference::cli_reference_markdown;
 
-pub fn run() {
-    let interrupt = interrupt::Interrupt::listen();
+/// Runs the command that the arguments of this process name, and ends the process
+/// unless it succeeds. Every remote that `connector` serves is reached through it;
+/// `gwz` itself gives none.
+pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
+    let interrupt = interrupt::Interrupt::listen(connector);
     let mut args = std::env::args_os().skip(1);
     if args.next().as_deref() == Some(std::ffi::OsStr::new("--build-info")) && args.next().is_none()
     {

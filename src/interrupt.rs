@@ -22,7 +22,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use gwz_connect::{CallContext, Cancel, CancelGuard};
+use gwz_connect::{CallContext, Cancel, CancelGuard, Connector};
 use gwz_core::git::{Git2Backend, SharedTerminal};
 
 /// The Ctrl-C of this run, and the terminal that the programs it can end use.
@@ -38,13 +38,17 @@ pub(crate) struct Interrupt {
     /// Whether a Ctrl-C reached `gwz` itself. One typed while a program has the
     /// terminal reaches only that program, and `gwz-process` cancels.
     received: Arc<AtomicBool>,
+    connector: Option<Arc<dyn Connector>>,
 }
 
 impl Interrupt {
     /// Installs the handler. The default action stands if that fails, which it
     /// does when SIGINT is ignored.
-    pub(crate) fn listen() -> Self {
-        let mut interrupt = Self::default();
+    pub(crate) fn listen(connector: Option<Arc<dyn Connector>>) -> Self {
+        let mut interrupt = Self {
+            connector,
+            ..Self::default()
+        };
         let cancel = interrupt.cancel.clone();
         let received = Arc::clone(&interrupt.received);
         let handler = move || {
@@ -68,13 +72,18 @@ impl Interrupt {
     }
 
     /// A backend whose programs this Ctrl-C ends, and `gwz` itself if libgit2 is
-    /// at work with a remote.
+    /// at work with a remote that no connector serves.
     pub(crate) fn backend(&self) -> Git2Backend {
         let [received, come] = [(); 2].map(|()| Arc::clone(&self.received));
-        Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone()).ending_process_with(
-            move || platform::end(!received.load(Ordering::SeqCst)),
-            move || come.load(Ordering::SeqCst),
-        )
+        let backend = Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone())
+            .ending_process_with(
+                move || platform::end(!received.load(Ordering::SeqCst)),
+                move || come.load(Ordering::SeqCst),
+            );
+        match &self.connector {
+            Some(connector) => backend.reaching_remotes_through(Arc::clone(connector)),
+            None => backend,
+        }
     }
 
     /// For the calls to remotes that this Ctrl-C ends.
