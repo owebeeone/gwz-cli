@@ -254,20 +254,29 @@ fn a_helper_signs_in_to_a_server_at_an_ip_address() {
 
 /// Answers a request with the refs of the bare repository `bare`.
 fn advertise(stream: &mut TcpStream, bare: &str) {
+    advertise_for(stream, bare, "upload-pack");
+}
+
+fn advertise_for(stream: &mut TcpStream, bare: &str, service: &str) {
     let refs = Command::new("git")
-        .args(["upload-pack", "--stateless-rpc", "--advertise-refs", bare])
+        .args([service, "--stateless-rpc", "--advertise-refs", bare])
         .output()
         .unwrap()
         .stdout;
-    let service = b"001e# service=git-upload-pack\n0000";
+    let line = format!("# service=git-{service}\n");
+    let mut answer = format!("{:04x}{line}0000", line.len() + 4).into_bytes();
+    answer.extend(refs);
+    respond(stream, &format!("{service}-advertisement"), &answer);
+}
+
+fn respond(stream: &mut TcpStream, kind: &str, answer: &[u8]) {
     let _ = write!(
         stream,
         "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\
-         Content-Type: application/x-git-upload-pack-advertisement\r\n\r\n",
-        service.len() + refs.len()
+         Content-Type: application/x-git-{kind}\r\n\r\n",
+        answer.len()
     );
-    let _ = stream.write_all(service);
-    let _ = stream.write_all(&refs);
+    let _ = stream.write_all(answer);
 }
 
 /// A server that lists its refs and refuses all else: the push or the fetch
@@ -573,18 +582,37 @@ impl Drop for Server {
 /// Reads one HTTP request and gives back its headers. Closing with bytes unread
 /// can reset the connection before the client sees the answer.
 fn read_request(stream: &mut TcpStream) -> String {
-    let mut request = Vec::new();
-    let mut byte = [0];
-    while !request.ends_with(b"\r\n\r\n") && matches!(stream.read(&mut byte), Ok(1)) {
-        request.push(byte[0]);
+    read_whole_request(stream).0
+}
+
+/// Gives back the body as well.
+fn read_whole_request(stream: &mut TcpStream) -> (String, Vec<u8>) {
+    fn until(stream: &mut TcpStream, end: &[u8]) -> String {
+        let mut text = Vec::new();
+        let mut byte = [0];
+        while !text.ends_with(end) && matches!(stream.read(&mut byte), Ok(1)) {
+            text.push(byte[0]);
+        }
+        String::from_utf8_lossy(&text).into_owned()
     }
-    let headers = String::from_utf8_lossy(&request).into_owned();
-    let length = headers
-        .lines()
-        .find_map(|line| line.strip_prefix("Content-Length: "))
-        .map_or(0, |length| length.parse().unwrap());
-    let _ = stream.read_exact(&mut vec![0; length]);
-    headers
+    let headers = until(stream, b"\r\n\r\n");
+    let mut body = Vec::new();
+    if headers.contains("Transfer-Encoding: chunked") {
+        while let Ok(length @ 1..) = usize::from_str_radix(until(stream, b"\r\n").trim(), 16) {
+            let mut chunk = vec![0; length + 2];
+            let _ = stream.read_exact(&mut chunk);
+            body.extend_from_slice(&chunk[..length]);
+        }
+        until(stream, b"\r\n");
+    } else {
+        let length = headers
+            .lines()
+            .find_map(|line| line.strip_prefix("Content-Length: "))
+            .map_or(0, |length| length.parse().unwrap());
+        body.resize(length, 0);
+        let _ = stream.read_exact(&mut body);
+    }
+    (headers, body)
 }
 
 #[cfg(unix)]

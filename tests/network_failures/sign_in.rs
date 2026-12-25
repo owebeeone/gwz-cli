@@ -2,6 +2,11 @@
 //! answer, whatever the address or a redirect says.
 
 use super::*;
+use std::process::Stdio;
+
+const UNAUTHORIZED: &[u8] =
+    b"HTTP/1.1 401 Fixture\r\nWWW-Authenticate: Basic realm=\"fixture\"\r\n\
+      Content-Length: 0\r\nConnection: close\r\n\r\n";
 
 /// Asks for a sign-in and counts the requests, and those that carried one.
 struct Asking {
@@ -19,10 +24,7 @@ impl Asking {
             seen.lock()
                 .unwrap()
                 .push(request.contains("Authorization: "));
-            let _ = stream.write_all(
-                b"HTTP/1.1 401 Fixture\r\nWWW-Authenticate: Basic realm=\"fixture\"\r\n\
-                  Content-Length: 0\r\nConnection: close\r\n\r\n",
-            );
+            let _ = stream.write_all(UNAUTHORIZED);
         });
         Self { server, signed_in }
     }
@@ -34,8 +36,17 @@ impl Asking {
 
 /// Sends every request on to `place`.
 fn redirecting(place: String) -> Server {
+    redirecting_after(false, place)
+}
+
+/// Asks for a sign-in before it does, if `asks`.
+fn redirecting_after(asks: bool, place: String) -> Server {
     Server::new(move |mut stream| {
         let request = read_request(&mut stream);
+        if asks && !request.contains("Authorization: ") {
+            let _ = stream.write_all(UNAUTHORIZED);
+            return;
+        }
         let service = request.split("service=").nth(1).unwrap_or_default();
         let service = service.split(' ').next().unwrap();
         let _ = write!(
@@ -158,6 +169,115 @@ fn a_repository_that_has_moved_to_another_host_is_still_read() {
         &["push", "--dry-run"],
     ] {
         workspace.succeeds(&[&["--target", "repos/app"], command].concat());
+    }
+    assert!(!asked.exists());
+}
+
+/// The user name and password in the address are for its host alone, and the
+/// repository's own settings keep them.
+#[test]
+fn a_sign_in_in_the_address_does_not_go_along_to_another_host() {
+    if cfg!(windows) {
+        return;
+    }
+    let (workspace, asked) = answering();
+    let asking = Asking::new();
+    let elsewhere = format!("http://localhost:{}/a.git", asking.server.address.port());
+    let old = redirecting_after(true, elsewhere);
+    let url = format!("http://u:p@{}/a.git", old.address);
+    for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused") {
+        assert!(answer.contains("leads to another host"), "{answer}");
+    }
+    assert!(asking.take().is_empty());
+    assert!(!asked.exists());
+
+    // A public one is read and written.
+    let bare = workspace.path("app.git");
+    let signed_in = Arc::new(AtomicBool::new(false));
+    let seen = Arc::clone(&signed_in);
+    let new = Server::new(move |mut stream| {
+        let (request, body) = read_whole_request(&mut stream);
+        seen.fetch_or(request.contains("Authorization: "), Ordering::SeqCst);
+        let service = request.split("git-").nth(1).unwrap();
+        let service = service.split(' ').next().unwrap();
+        if request.starts_with("GET ") {
+            return advertise_for(&mut stream, &bare, service);
+        }
+        let mut git = Command::new("git")
+            .args([service, "--stateless-rpc", &bare])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        git.stdin.take().unwrap().write_all(&body).unwrap();
+        let answer = git.wait_with_output().unwrap().stdout;
+        respond(&mut stream, &format!("{service}-result"), &answer);
+    });
+    let old = redirecting(format!("http://localhost:{}/a.git", new.address.port()));
+    let url = format!("http://u:p@{}/a.git", old.address);
+    let member = workspace.member();
+    workspace.git(&member, &["remote", "set-url", "origin", &url]);
+    workspace.succeeds(&["push", "--target", "repos/app"]);
+    workspace.succeeds(&["tag", "--list", "--remote", "origin"]);
+    let seed = PathBuf::from(workspace.path("seed"));
+    let app = workspace.path("app.git");
+    workspace.git(&seed, &["pull", "-q", &app, "main"]);
+    workspace.commit(&seed);
+    workspace.git(&seed, &["tag", "new"]);
+    workspace.git(&seed, &["push", "-q", &app, "HEAD:main", "new"]);
+    workspace.succeeds(&["fetch", "--target", "repos/app"]);
+    // Fails unless the fetch wrote the branch that follows the remote.
+    let tracking = ["merge-base", "--is-ancestor", "new", "origin/main"];
+    workspace.git(&member, &tracking);
+    workspace.succeeds(&["repo", "clone", &url, "repos/copy"]);
+    for repository in [member, workspace.root.join("repos/copy")] {
+        let kept = [
+            "config",
+            "--get",
+            "--fixed-value",
+            "remote.origin.url",
+            &url,
+        ];
+        workspace.git(&repository, &kept);
+        workspace.git(
+            &repository,
+            &["rev-parse", "-q", "--verify", "main@{upstream}"],
+        );
+    }
+    assert!(!signed_in.load(Ordering::SeqCst));
+}
+
+/// As plain Git: the setting of the user holds for every call to a remote.
+#[test]
+fn a_redirect_to_another_host_is_not_followed_where_the_settings_say_no() {
+    if cfg!(windows) {
+        return;
+    }
+    let (workspace, _) = answering();
+    let asking = Asking::new();
+    let old = redirecting(format!(
+        "http://localhost:{}/a.git",
+        asking.server.address.port()
+    ));
+    let set = ["config", "--global", "http.followRedirects", "false"];
+    workspace.git(workspace.temp.path(), &set);
+    workspace.every_command_reports(&old.url("http"), PATIENT, "RemoteProtocolError");
+    assert!(asking.take().is_empty());
+}
+
+/// Decoded, this address has its host in two places.
+#[test]
+fn a_helper_is_not_asked_about_an_address_that_can_be_read_in_two_ways() {
+    // WinHTTP gives the address as it is written.
+    if cfg!(windows) {
+        return;
+    }
+    let (workspace, asked) = answering();
+    let asking = Asking::new();
+    let host = asking.server.address;
+    let url = format!("http://x:%40127.0.0.1%3a9%2f@{host}/a.git");
+    for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused") {
+        assert!(answer.contains("more than one way"), "{answer}");
     }
     assert!(!asked.exists());
 }
