@@ -781,12 +781,15 @@ mod unix {
             .unwrap();
         assert!(made.success());
         let config = workspace.path("sshd_config");
+        let visits = Arc::new(Mutex::new(0));
+        let visit = Arc::clone(&visits);
         let settings = format!(
             "HostKey {key}\nUsePAM no\nStrictModes no\nPubkeyAuthentication no\n\
              PasswordAuthentication yes\nKbdInteractiveAuthentication no\nPidFile none\n"
         );
         fs::write(&config, settings).unwrap();
         let server = Server::new(move |stream| {
+            *visit.lock().unwrap() += 1;
             let mut session = Command::new(SSHD)
                 .args(["-i", "-f", &config])
                 .stdin(OwnedFd::from(stream.try_clone().unwrap()))
@@ -799,8 +802,15 @@ mod unix {
         let port = server.address.port();
         let public = fs::read_to_string(format!("{key}.pub")).unwrap();
         let host_key = public.split(' ').take(2).collect::<Vec<_>>().join(" ");
-        let known = ["127.0.0.1", "localhost", "0127.0.0.1"]
-            .map(|it| format!("[{it}]:{port} {host_key}\n"));
+        let names = [
+            "127.0.0.1",
+            "localhost",
+            "0127.0.0.1",
+            "github.com#.localhost",
+            "github.com?.localhost",
+            "ｇithub.localhost",
+        ];
+        let known = names.map(|it| format!("[{it}]:{port} {host_key}\n"));
         fs::write(workspace.path("home/.ssh/known_hosts"), known.concat()).unwrap();
 
         // The last one is asked about as it is written. Only macOS finds this server there.
@@ -814,6 +824,40 @@ mod unix {
             let hosts = lines(&workspace.asked(), "host=");
             assert_eq!(hosts, only(&format!("{host}:{port}")));
         }
+        // What the user sees of it says so too.
+        for (form, said) in [
+            (&["--json"][..], "\"credential_method\":\"helper\""),
+            (&[], "credential=helper"),
+        ] {
+            let fetch = [form, &["--verbose", "fetch", "--target", "repos/app"]].concat();
+            let answer = text(&workspace.gwz().args(fetch).output().unwrap());
+            let answer = answer.replace(": \"", ":\"");
+            assert!(answer.contains(said), "{answer}");
+        }
+        workspace.asked();
+        // A helper would take the start of these for the host.
+        *visits.lock().unwrap() = 0;
+        for url in [
+            format!("ssh://x@github.com#.localhost:{port}/a.git"),
+            format!("ssh://x@github.com?.localhost:{port}/a.git"),
+            format!("ssh://x@github.com%23.localhost:{port}/a.git"),
+            format!("ssh://x@github.com%3f.localhost:{port}/a.git"),
+            format!("ssh://x@github.com%2f.localhost:{port}/a.git"),
+            format!("[x@github.com#.localhost:{port}]:a.git"),
+            format!("[x:p@github.com/.localhost:{port}]:a.git"),
+        ] {
+            workspace.every_command_fails(&url, "an unusable host or user name");
+            assert_eq!(workspace.asked(), "", "{url}");
+        }
+        assert_eq!(*visits.lock().unwrap(), 0);
+        // Its letters stand for a plain name. Only macOS finds this server there.
+        let url = format!("ssh://x@ｇithub.localhost:{port}/a.git");
+        let why = match cfg!(target_os = "macos") {
+            true => "the host cannot be told for certain from the address",
+            false => "",
+        };
+        workspace.every_command_fails(&url, why);
+        assert_eq!(workspace.asked(), "");
         for url in [
             format!("ssh://github.com#@localhost:{port}/a.git"),
             format!("ssh://github.com?@localhost:{port}/a.git"),

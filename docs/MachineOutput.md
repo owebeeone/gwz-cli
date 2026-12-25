@@ -205,7 +205,8 @@ attempt. Each row has:
 - `repository_path`: the repository that made the attempt.
 - `remote`: the remote name used.
 - `operation`: `clone`, `fetch`, `push`, or `read_advertisement`.
-- `credential_method`: `unknown`, `file`, `agent`, or `helper`.
+- `credential_method`: `unknown`, `file`, `agent`, or `helper`. A password in the address is
+  `unknown`.
 - `selection_source`: `ambient`, `invocation_remote`, `invocation_default`, or
   `local_configuration`.
 - `credential_offered`: boolean.
@@ -214,11 +215,12 @@ attempt. Each row has:
 - `public_key_fingerprint`: string or null.
 - `connection`: null unless `--verbose` is given. Then, for a call over SSH, an object that
   says how it was carried; still null for HTTPS and local remotes:
-  - `reused`: true if a connection was used that was already open.
+  - `reused`: true if a connection was used that was already open. False too if no server was
+    reached; `opened` in the line for people counts such a call.
   - `attempts`: how many connections were tried for this call, the one that was used included.
   - `waiting_ms`, `connecting_ms`, `signing_in_ms`, `transferring_ms`: the time spent
-    waiting for a place under `--max-per-host`, connecting, signing in, and talking to Git
-    on the server.
+    waiting for a place under `--max-per-host` and before another try, connecting, signing
+    in, and talking to Git on the server.
 
 `--verbose` prints one human line for each remote of a repository, with the calls and their
 times added up. No row or line holds an address, a credential or text from the server.
@@ -915,4 +917,6 @@ Git then complains about a file `*.lock`, delete that when no Git program works 
 While `gwz` works over SSH or between repositories, or waits only for a credential
 helper, Ctrl-C ends the connections and the helper and starts no other repository. `gwz` records and reports
 what is finished, and gives the rest the code `Cancelled`. It does not cut the
-writing of the manifest and the lock short. A second Ctrl-C ends `gwz` at once.
+writing of the manifest and the lock short. An `init` that has finished no source yet
+removes what it made, so the same command can be run again; with some finished, add the
+others with `gwz repo clone`. A second Ctrl-C ends `gwz` at once.

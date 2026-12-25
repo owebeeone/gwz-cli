@@ -25,7 +25,8 @@ gwz-cli is the CLI binary. It depends on **gwz-core** and on crates of **gwz-cra
    crates.io; that run must finish before this release, because the `release` branch
    resolves gwz-core `X.Y.Z` from crates.io, not from the tag.
    The same goes for every crate of `gwz-crates` and `git2-rs`, at the version main's
-   `Cargo.lock` names: their `publish.yml` publishes them. The script lists what is missing.
+   `Cargo.lock` names: gwz-crates' `publish.yml` and git2-rs' `release.yml` publish them. The
+   script lists what is missing.
 2. `git switch release && git merge main`.
 3. Reconcile the one intentional branch difference: the `gwz-core` dependency must stay the
    **exact registry pin** and name the gwz-core release that contains the code this release

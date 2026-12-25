@@ -34,21 +34,20 @@ pub(crate) fn transport_observation_json(
         gwz_core::TransportOperation::Push => "push",
         gwz_core::TransportOperation::ReadAdvertisement => "read_advertisement",
     };
-    let mut value = serde_json::json!({
-        "repository_path": row.repository_path, "remote": row.remote, "operation": operation,
-        "credential_method": method, "selection_source": source,
-        "credential_offered": row.credential_offered, "authenticated": row.authenticated,
-        "public_key_fingerprint": row.public_key_fingerprint,
-    });
-    if let Some(connection) = &row.connection {
-        value["connection"] = serde_json::json!({
+    let connection = row.connection.as_ref().map(|connection| {
+        serde_json::json!({
             "reused": connection.reused, "attempts": connection.attempts,
             "waiting_ms": connection.waiting_ms, "connecting_ms": connection.connecting_ms,
             "signing_in_ms": connection.signing_in_ms,
             "transferring_ms": connection.transferring_ms,
-        });
-    }
-    value
+        })
+    });
+    serde_json::json!({
+        "repository_path": row.repository_path, "remote": row.remote, "operation": operation,
+        "credential_method": method, "selection_source": source,
+        "credential_offered": row.credential_offered, "authenticated": row.authenticated,
+        "public_key_fingerprint": row.public_key_fingerprint, "connection": connection,
+    })
 }
 
 /// Leaves out what only `--verbose` shows in the output for machines.

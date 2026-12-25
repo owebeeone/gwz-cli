@@ -679,5 +679,6 @@ fn the_calls_to_a_remote_take_one_line_and_their_times_are_added() {
     };
     drop_connections(&mut meta);
     let value = response_meta_json(&meta);
-    assert!(value["transport"][0].get("connection").is_none());
+    let row = &value["transport"][0];
+    assert_eq!(row.get("connection"), Some(&serde_json::Value::Null));
 }
