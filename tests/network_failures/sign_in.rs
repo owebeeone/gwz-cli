@@ -277,7 +277,7 @@ fn a_helper_is_not_asked_about_an_address_that_can_be_read_in_two_ways() {
     let host = asking.server.address;
     let url = format!("http://x:%40127.0.0.1%3a9%2f@{host}/a.git");
     for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused") {
-        assert!(answer.contains("more than one way"), "{answer}");
+        assert!(answer.contains("cannot be told for certain"), "{answer}");
     }
     assert!(!asked.exists());
 }

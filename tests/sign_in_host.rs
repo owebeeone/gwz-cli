@@ -134,7 +134,8 @@ fn an_address_with_two_readings_of_its_host_is_refused_before_anything_is_sent()
         format!("http://2130706433:{port}/a.git"),
         format!("http://127.0.0.1.:{port}/a.git"),
     ] {
-        workspace.every_command_fails(&url, "read in more than one way");
+        // `clone` and `repo clone` refuse some of them earlier, in other words.
+        workspace.every_command_fails(&url, "InvalidRequest");
         assert_eq!(workspace.asked(), "", "{url}");
         assert!(asking.take().is_empty(), "{url}");
     }
@@ -282,20 +283,11 @@ fn a_public_repository_behind_a_redirect_to_another_host_works() {
     }
     assert_eq!(workspace.asked(), "");
     assert!(sent.lock().unwrap().iter().all(String::is_empty));
-    // Listing refs obeys the setting; so it did in 1.0.22, unlike the others.
+    // Every call obeys the setting, as plain Git. In 1.0.23 only listing refs did.
     let no = ["config", "--global", "http.followRedirects", "false"];
     workspace.git(workspace.temp.path(), &no);
-    let list = [
-        "--target",
-        "repos/app",
-        "tag",
-        "--list",
-        "--remote",
-        "origin",
-    ];
-    let output = workspace.gwz().args(list).output().unwrap();
-    assert!(text(&output).contains("cannot redirect from"), "{output:?}");
-    workspace.succeeds(&["fetch", "--target", "repos/app"]);
+    let url = format!("http://{}/app.git", old.address);
+    workspace.every_command_fails(&url, "cannot redirect from");
 }
 
 /// The helper signs in, for each command and form of address.
@@ -833,8 +825,13 @@ mod unix {
         // Without a scheme.
         let url = format!("[x@localhost:{port}]:a.git");
         workspace.every_command_fails(&url, "the server refused the credential");
-        assert_eq!(lines(&workspace.asked(), "host="), only("localhost"));
-        workspace.every_command_fails(&format!("[localhost:{port}]:a.git"), UNCLEAR);
-        assert_eq!(workspace.asked(), "");
+        let host = only(&format!("localhost:{port}"));
+        assert_eq!(lines(&workspace.asked(), "host="), host);
+        // Without a user name the one asked about is `git`.
+        let url = format!("[localhost:{port}]:a.git");
+        workspace.every_command_fails(&url, "the server refused the credential");
+        let asked = workspace.asked();
+        assert_eq!(lines(&asked, "host="), host);
+        assert_eq!(lines(&asked, "username="), only("git"));
     }
 }
