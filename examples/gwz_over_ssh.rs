@@ -1,7 +1,7 @@
 //! `gwz` with GWZ's own SSH instead of libgit2's, for development.
 //!
-//! It signs in with the first key of the SSH agent and compares the server with
-//! `~/.ssh/known_hosts`. Every other address goes the way it does in `gwz`:
+//! It signs in with `--identity`, or with the keys of the SSH agent, and compares the
+//! server with `~/.ssh/known_hosts`. Every other address goes the way it does in `gwz`:
 //!
 //! ```sh
 //! cargo run --example gwz_over_ssh -- fetch --target repos/a
@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gwz_ssh::{Settings, Ssh};
+use gwz_ssh::{AgentPlace, Limits, Settings, Ssh};
 
 fn main() {
     let set = |name| env::var_os(name).filter(|value| !value.is_empty());
@@ -21,17 +21,31 @@ fn main() {
         eprintln!("set HOME to your home folder");
         std::process::exit(2);
     };
-    let agent = set("SSH_AUTH_SOCK").map(PathBuf::from).or_else(service);
-    // The default of `--ssh-timeout`, which this program does not hand on yet.
-    let limit = gwz_core::git::DEFAULT_SERVER_TIMEOUT_MS.unsigned_abs();
+    let agent = AgentPlace::Usual(set("SSH_AUTH_SOCK").map(PathBuf::from));
+    let mut limits = Limits::default();
+    if let Some(seconds) = ssh_timeout() {
+        limits.silence = (seconds > 0).then(|| Duration::from_secs(seconds));
+    }
     gwz::run(Some(Arc::new(Ssh::new(Settings {
         home,
         agent,
-        connect_limit: Some(Duration::from_millis(limit.into())),
+        limits,
     }))));
 }
 
-/// Where the agent of Windows answers, which no variable tells.
-fn service() -> Option<PathBuf> {
-    cfg!(windows).then(|| PathBuf::from(r"\\.\pipe\openssh-ssh-agent"))
+/// The value of `--ssh-timeout`, before `gwz` reads its options and complains of a wrong
+/// one. 0 is no limit.
+fn ssh_timeout() -> Option<u64> {
+    let mut arguments = env::args().skip(1);
+    while let Some(argument) = arguments.next() {
+        let value = match argument.strip_prefix("--ssh-timeout") {
+            Some("") => arguments.next(),
+            Some(value) => value.strip_prefix('=').map(str::to_owned),
+            None => None,
+        };
+        if value.is_some() {
+            return value.and_then(|value| value.parse().ok());
+        }
+    }
+    None
 }
