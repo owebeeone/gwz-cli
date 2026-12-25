@@ -5,7 +5,8 @@ use std::process::Stdio;
 
 use super::*;
 
-/// The server accepts and then says nothing.
+/// The server accepts and then says nothing. Over SSH the call itself ends, and `gwz`
+/// reports; over HTTP it is libgit2 that waits, and `gwz` ends without a report.
 #[test]
 fn ctrl_c_ends_a_pull_from_a_silent_server_over_ssh_and_http() {
     for scheme in ["ssh", "http"] {
@@ -14,7 +15,9 @@ fn ctrl_c_ends_a_pull_from_a_silent_server_over_ssh_and_http() {
         let server = workspace.silent_server_over(scheme, &["a", "b"]);
         let running = Running::start(&workspace, &["pull"]);
         let _connection = wait_for_request(&server);
-        assert_eq!(running.stopped(scheme), None);
+        let answer = running.stopped(scheme);
+        let code = answer.map(|answer| answer["errors"][0]["code"].clone());
+        assert_eq!(code, (scheme == "ssh").then(|| "Cancelled".into()));
         workspace.assert_no_lock_files();
         assert_eq!((workspace.heads(), workspace.lock()), (heads, lock));
         workspace.server_answers();

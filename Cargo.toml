@@ -45,6 +45,7 @@ gwz-connect = { path = "../gwz-crates/crates/gwz-connect", version = "0.1.0" }
 gwz-core = { path = "../gwz-core" }
 gwz-git-url = { path = "../gwz-crates/crates/gwz-git-url", version = "0.1.0" }
 gwz-process = { path = "../gwz-crates/crates/gwz-process", version = "0.1.0" }
+gwz-ssh = { path = "../gwz-crates/crates/gwz-ssh", version = "0.1.0" }
 serde_json = "1"
 
 [target.'cfg(unix)'.dependencies]
@@ -55,8 +56,6 @@ signal-hook = { version = "0.3", default-features = false }
 cfg-if = "1"
 gwz-connect-testkit = { path = "../gwz-crates/crates/gwz-connect-testkit", version = "0.1.0" }
 git2 = { package = "gwz-git2", path = "../git2-rs", version = "=0.21.0" }
-# For `examples/gwz_over_ssh.rs` alone. `gwz` itself does not link it.
-gwz-ssh = { path = "../gwz-crates/crates/gwz-ssh", version = "0.1.0" }
 sha2 = "0.10"
 
 [target.'cfg(unix)'.dev-dependencies]

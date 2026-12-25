@@ -810,7 +810,7 @@ mod unix {
         };
         for host in hosts {
             let url = format!("ssh://x@{host}:{port}/a.git");
-            workspace.every_command_fails(&url, "the server refused the credential");
+            workspace.every_command_fails(&url, "the server refused the password from");
             let hosts = lines(&workspace.asked(), "host=");
             assert_eq!(hosts, only(&format!("{host}:{port}")));
         }
@@ -824,12 +824,12 @@ mod unix {
         }
         // Without a scheme.
         let url = format!("[x@localhost:{port}]:a.git");
-        workspace.every_command_fails(&url, "the server refused the credential");
+        workspace.every_command_fails(&url, "the server refused the password from");
         let host = only(&format!("localhost:{port}"));
         assert_eq!(lines(&workspace.asked(), "host="), host);
         // Without a user name the one asked about is `git`.
         let url = format!("[localhost:{port}]:a.git");
-        workspace.every_command_fails(&url, "the server refused the credential");
+        workspace.every_command_fails(&url, "the server refused the password from");
         let asked = workspace.asked();
         assert_eq!(lines(&asked, "host="), host);
         assert_eq!(lines(&asked, "username="), only("git"));

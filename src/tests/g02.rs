@@ -607,6 +607,7 @@ fn transport_renderer_distinguishes_offer_from_authentication() {
             credential_offered: true,
             authenticated: None,
             public_key_fingerprint: None,
+            connection: None,
         }]),
         ..Default::default()
     };
@@ -627,4 +628,56 @@ fn transport_renderer_distinguishes_offer_from_authentication() {
         serde_json::Value::Null
     );
     assert_eq!(value["meta"]["transport"][0]["credential_method"], "file");
+}
+
+#[test]
+fn the_calls_to_a_remote_take_one_line_and_their_times_are_added() {
+    let call = |remote: &str, reused: bool, method| gwz_core::TransportObservation {
+        repository_path: "a".into(),
+        remote: remote.into(),
+        operation: gwz_core::TransportOperation::Fetch,
+        credential_method: method,
+        selection_source: gwz_core::TransportSelectionSource::Ambient,
+        credential_offered: !reused,
+        authenticated: (!reused).then_some(true),
+        public_key_fingerprint: None,
+        connection: Some(gwz_core::TransportConnection {
+            reused,
+            attempts: i64::from(!reused),
+            waiting_ms: 1,
+            connecting_ms: 2,
+            signing_in_ms: 3,
+            transferring_ms: 4,
+        }),
+    };
+    let agent = gwz_core::TransportCredentialMethod::Agent;
+    let unknown = gwz_core::TransportCredentialMethod::Unknown;
+    let mut rows = vec![
+        call("origin", false, agent),
+        call("other", true, unknown),
+        call("origin", true, unknown),
+    ];
+    let lines = transport_human_lines(&rows);
+    let expected = [
+        "a origin: credential=agent source=ambient offered=true authenticated=yes calls=2 opened=1 \
+         reused=1 attempts=1 waiting=2ms connecting=4ms signing_in=6ms transferring=8ms",
+        "a other: credential=unknown source=ambient offered=false authenticated=unknown calls=1 \
+         opened=0 reused=1 attempts=0 waiting=1ms connecting=2ms signing_in=3ms transferring=4ms",
+    ];
+    assert_eq!(lines, expected);
+    let value = transport_observation_json(&rows[0]);
+    assert_eq!(
+        value["connection"],
+        serde_json::json!({
+            "reused": false, "attempts": 1, "waiting_ms": 1, "connecting_ms": 2,
+            "signing_in_ms": 3, "transferring_ms": 4,
+        })
+    );
+    let mut meta = gwz_core::ResponseMeta {
+        transport: Some(std::mem::take(&mut rows)),
+        ..Default::default()
+    };
+    drop_connections(&mut meta);
+    let value = response_meta_json(&meta);
+    assert!(value["transport"][0].get("connection").is_none());
 }

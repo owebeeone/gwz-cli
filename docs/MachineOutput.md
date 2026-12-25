@@ -212,8 +212,16 @@ attempt. Each row has:
 - `authenticated`: true, false, or null when no credential decision was
   observed.
 - `public_key_fingerprint`: string or null.
+- `connection`: null unless `--verbose` is given. Then, for a call over SSH, an object that
+  says how it was carried; still null for HTTPS and local remotes:
+  - `reused`: true if a connection was used that was already open.
+  - `attempts`: how many connections were tried for this call, the one that was used included.
+  - `waiting_ms`, `connecting_ms`, `signing_in_ms`, `transferring_ms`: the time spent
+    waiting for a place under `--max-per-host`, connecting, signing in, and talking to Git
+    on the server.
 
-`--verbose` prints these rows as human lines.
+`--verbose` prints one human line for each remote of a repository, with the calls and their
+times added up. No row or line holds an address, a credential or text from the server.
 
 ## Commit Log Output
 
@@ -886,8 +894,8 @@ answer.
 This is for `clone`, `fetch`, `init`, `materialize`, `pull`, `push`, `repo clone`
 and `tag`.
 
-While any repository is being listed, fetched, cloned or pushed, Ctrl-C ends `gwz`
-at once, without an answer. **Repositories finished before that keep their result,
+While any repository is being listed, fetched, cloned or pushed over HTTP or from a local
+path, Ctrl-C ends `gwz` at once, without an answer. **Repositories finished before that keep their result,
 but the workspace lock may not have them yet.** A clone that was in progress is left
 half done. To repair that:
 
@@ -904,7 +912,7 @@ A half-done clone has a `.git` and usually no files, and `materialize` says "obj
 not found" for it. `gwz status` shows where the repositories and the lock differ. If
 Git then complains about a file `*.lock`, delete that when no Git program works there.
 
-While `gwz` works between repositories, or waits only for a credential helper,
-Ctrl-C ends the helper and starts no other repository. `gwz` records and reports
+While `gwz` works over SSH or between repositories, or waits only for a credential
+helper, Ctrl-C ends the connections and the helper and starts no other repository. `gwz` records and reports
 what is finished, and gives the rest the code `Cancelled`. It does not cut the
 writing of the manifest and the lock short. A second Ctrl-C ends `gwz` at once.

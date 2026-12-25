@@ -153,8 +153,9 @@ the configured identity) is checked before any repository is contacted, as
 
 ## Ctrl-C
 
-What was fetched stays. While a repository is being fetched, Ctrl-C ends `gwz` at
-once, without a report; run the command again. See
+What was fetched stays. Ctrl-C ends the fetches over SSH, and `gwz` reports what is
+done. While a repository is being fetched over HTTP or from a local path, it ends `gwz`
+at once, without a report. In both cases run the command again. See
 [Ctrl-C while working with remotes](../MachineOutput.md#ctrl-c-while-working-with-remotes).
 
 ## See also

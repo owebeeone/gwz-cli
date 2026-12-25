@@ -98,7 +98,7 @@ with `gwz merge --remote <name>` instead; see [`gwz merge`](merge.md) and
   finishing it or writing the lock failed, the root has a `Failed` row of its
   own. A root that cannot be updated still stops the pull before any member
   moves.
-- Ctrl-C while pull still fetches ends `gwz` at once and updates no repository; pull
+- Ctrl-C while pull still fetches ends `gwz` and updates no repository; pull
   again. Later, the repositories that moved stay, the lock records them, and the
   rest are `Cancelled`. See
   [Ctrl-C while working with remotes](../MachineOutput.md#ctrl-c-while-working-with-remotes).

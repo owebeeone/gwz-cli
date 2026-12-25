@@ -220,7 +220,7 @@ pub(crate) struct GlobalArgs {
         long,
         global = true,
         help = "Show transport authentication diagnostics",
-        long_help = "Show one transport diagnostic for every remote authentication attempt. These diagnostics are omitted from normal human output and remain available in --json and --jsonl output."
+        long_help = "Show one line for each remote that was contacted: how it was signed in to and, over SSH, how many connections were opened and used again, and where the time went. JSON has the first part always, and the second, for each call, with this option."
     )]
     pub(crate) verbose: bool,
 
@@ -230,7 +230,7 @@ pub(crate) struct GlobalArgs {
         value_name = "secs",
         value_parser = parse_non_negative_i64,
         help = "Abort a stalled SSH/network read after N seconds (0 = no timeout, default 9)",
-        long_help = "Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise hang forever. 0 disables the timeout. Defaults to 9."
+        long_help = "Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a host that does not answer would hang the command forever. 0 disables the timeout. Defaults to 9."
     )]
     pub(crate) ssh_timeout: Option<i64>,
 }

@@ -156,10 +156,10 @@ pub(crate) use url_scheme_arg::*;
 pub use cli_reference::cli_reference_markdown;
 
 /// Runs the command that the arguments of this process name, and ends the process
-/// unless it succeeds. Every remote that `connector` serves is reached through it;
-/// `gwz` itself gives none.
+/// unless it succeeds. Remotes over SSH are reached through GWZ's own connector, or
+/// through `connector` in its place, with whatever else that serves.
 pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
-    let interrupt = interrupt::Interrupt::listen(connector);
+    let mut interrupt = interrupt::Interrupt::listen();
     let mut args = std::env::args_os().skip(1);
     if args.next().as_deref() == Some(std::ffi::OsStr::new("--build-info")) && args.next().is_none()
     {
@@ -175,9 +175,8 @@ pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
         }
         Err(error) => error.exit(),
     };
-    // Bound stalled SSH/network reads (libssh2 has no timeout by default, so a missing
-    // ssh-agent identity or unreachable host would hang forever). Set once, before any
-    // operation spawns threads. `--ssh-timeout` is in seconds (0 disables); default 9s.
+    // Bound stalled network reads. Set once, before any operation spawns threads.
+    // `--ssh-timeout` is in seconds (0 disables); default 9s.
     let ssh_timeout_ms = cli
         .global
         .ssh_timeout
@@ -185,6 +184,10 @@ pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
             seconds.saturating_mul(1000).clamp(0, i32::MAX as i64) as i32
         });
     gwz_core::git::set_server_timeout_ms(ssh_timeout_ms);
+    interrupt.reach_remotes(
+        connector,
+        gwz_ssh::Settings::from_environment(gwz_core::git::server_silence()),
+    );
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => {
@@ -278,7 +281,10 @@ pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
                 }
             }
             match execute_invocation(&invocation, &interrupt) {
-                Ok(response) => {
+                Ok(mut response) => {
+                    if !invocation.verbose {
+                        drop_connections(&mut response.envelope.meta);
+                    }
                     let rendered = render_response_with_transport(
                         &response,
                         invocation.output,
@@ -289,7 +295,12 @@ pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
                     }
                     interrupt.exit(exit_code_for_response(&response.envelope));
                 }
-                Err(error) => {
+                Err(mut error) => {
+                    if let Some(meta) = &mut error.response_meta
+                        && !invocation.verbose
+                    {
+                        drop_connections(meta);
+                    }
                     // F9: structured machine output keeps errors on the same channel
                     // and shape as success; human/porcelain stay on stderr.
                     match invocation.output {

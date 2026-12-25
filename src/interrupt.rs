@@ -3,8 +3,8 @@
 //! | While this runs | Ctrl-C |
 //! |---|---|
 //! | `git commit`, `git tag`, `git worktree add` | ends it; `gwz` reports what it has done, then ends |
-//! | libgit2, at work with any remote | ends `gwz` at once, and any helper with it: nothing else can stop libgit2 |
-//! | another part of `fetch`, `pull`, `clone`, `push`, `tag`, `materialize`, `repo clone`, `init` with sources | ends a credential helper; no other repository is started; `gwz` records and reports what it has done, then ends |
+//! | libgit2, at work with a remote that is not reached over SSH | ends `gwz` at once, and any helper with it: nothing else can stop libgit2 |
+//! | another part of `fetch`, `pull`, `clone`, `push`, `tag`, `materialize`, `repo clone`, `init` with sources | ends a credential helper or a connection over SSH; no other repository is started; `gwz` records and reports what it has done, then ends |
 //! | a pager, a `gwz forall` command | is the program's to act on; `gwz` waits for it, then ends |
 //! | anything else | ends `gwz` at once, and any quiet program with it |
 //!
@@ -17,6 +17,7 @@
 //! in the background of a script, goes on ignoring it.
 
 use std::io::{IsTerminal, Write};
+use std::path::PathBuf;
 use std::process::ExitStatus;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,6 +25,7 @@ use std::time::{Duration, Instant};
 
 use gwz_connect::{CallContext, Cancel, CancelGuard, Connector};
 use gwz_core::git::{Git2Backend, SharedTerminal};
+use gwz_ssh::{Settings, Ssh};
 
 /// The Ctrl-C of this run, and the terminal that the programs it can end use.
 /// Made once, where the program starts, and lent to whoever starts programs.
@@ -38,17 +40,17 @@ pub(crate) struct Interrupt {
     /// Whether a Ctrl-C reached `gwz` itself. One typed while a program has the
     /// terminal reaches only that program, and `gwz-process` cancels.
     received: Arc<AtomicBool>,
+    /// What reaches remotes over SSH, for the whole run: its operations share the
+    /// connections.
     connector: Option<Arc<dyn Connector>>,
+    home: Option<PathBuf>,
 }
 
 impl Interrupt {
     /// Installs the handler. The default action stands if that fails, which it
     /// does when SIGINT is ignored.
-    pub(crate) fn listen(connector: Option<Arc<dyn Connector>>) -> Self {
-        let mut interrupt = Self {
-            connector,
-            ..Self::default()
-        };
+    pub(crate) fn listen() -> Self {
+        let mut interrupt = Self::default();
         let cancel = interrupt.cancel.clone();
         let received = Arc::clone(&interrupt.received);
         let handler = move || {
@@ -71,15 +73,30 @@ impl Interrupt {
         interrupt
     }
 
+    /// Has every backend made from now on reach remotes over SSH, by `settings` unless
+    /// there is another `connector`. Without either such an address is refused.
+    pub(crate) fn reach_remotes(
+        &mut self,
+        connector: Option<Arc<dyn Connector>>,
+        settings: Option<Settings>,
+    ) {
+        self.home = settings.as_ref().map(|settings| settings.home.clone());
+        let own = || Some(Arc::new(Ssh::new(settings?)) as Arc<dyn Connector>);
+        self.connector = connector.or_else(own);
+    }
+
     /// A backend whose programs this Ctrl-C ends, and `gwz` itself if libgit2 is
     /// at work with a remote that no connector serves.
     pub(crate) fn backend(&self) -> Git2Backend {
         let [received, come] = [(); 2].map(|()| Arc::clone(&self.received));
-        let backend = Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone())
+        let mut backend = Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone())
             .ending_process_with(
                 move || platform::end(!received.load(Ordering::SeqCst)),
                 move || come.load(Ordering::SeqCst),
             );
+        if let Some(home) = &self.home {
+            backend = backend.with_home(home.clone());
+        }
         match &self.connector {
             Some(connector) => backend.reaching_remotes_through(Arc::clone(connector)),
             None => backend,

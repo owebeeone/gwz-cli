@@ -20,6 +20,12 @@ use serde_json::Value;
 
 #[path = "network_failures/sign_in.rs"]
 mod sign_in;
+cfg_if::cfg_if! {
+    if #[cfg(unix)] {
+        #[path = "network_failures/over_ssh.rs"]
+        mod over_ssh;
+    }
+}
 // The crate's temp-dir helper, shared with the unit tests.
 #[path = "../src/tests/temp_dir.rs"]
 mod temp_dir;
@@ -65,7 +71,7 @@ fn a_server_that_never_answers_times_out() {
 }
 
 #[test]
-fn a_server_that_hangs_up_loses_the_connection_or_fails_the_handshake() {
+fn a_server_that_hangs_up_loses_the_connection_or_is_busy() {
     let workspace = Workspace::new();
     let http = Server::new(|mut stream| drop(read_request(&mut stream)));
     // Windows has one text for no answer and for one that is not HTTP.
@@ -92,12 +98,12 @@ fn a_server_that_hangs_up_loses_the_connection_or_fails_the_handshake() {
         });
         workspace.every_command_reports(&cut.url("http"), PATIENT, "ConnectionLost");
     }
-    // libssh2 gives one text for every failed handshake, a lost one included.
+    // So does an `sshd` that has too many connections, and it gives no reason either.
     let ssh = Server::new(|mut stream| {
         let _ = stream.write_all(b"SSH-2.0-fixture\r\n");
         let _ = stream.read(&mut [0; 512]);
     });
-    workspace.every_command_reports(&ssh.url("ssh"), PATIENT, "RemoteProtocolError");
+    workspace.every_command_reports(&ssh.url("ssh"), PATIENT, "RemoteBusy");
     if cfg!(target_os = "macos") {
         // OpenSSL's text for this is not told from others; see gwz-core.
         let tls = Server::new(|mut stream| {
@@ -685,15 +691,12 @@ mod unix {
         ssh.every_command_reports(&identity, &[], PATIENT, "ServerIdentityRefused");
     }
 
-    /// A server that looks a key up slowly answers after gwz stopped waiting
-    /// for the key, and before it stops waiting for the next answer. libgit2
-    /// then asks for another key as if this one had been refused.
+    /// A server that looks a key up slowly answers after gwz stopped waiting for it.
     #[test]
     fn a_sign_in_answered_too_late_is_a_timeout_and_not_a_missing_key() {
-        // The time the lookup takes. sshd adds up to as much again, so the
-        // answer comes 1.05 to 2.1 s after the question; gwz waits 1 s twice.
+        // Longer than gwz waits for an answer to a sign-in, which is twice 1 s.
         let lookup = format!(
-            "AuthorizedKeysCommand /bin/sleep 1.05\nAuthorizedKeysCommandUser {}\n",
+            "AuthorizedKeysCommand /bin/sleep 3\nAuthorizedKeysCommandUser {}\n",
             user()
         );
         let Some(ssh) = Ssh::new(&lookup) else {
@@ -744,15 +747,16 @@ mod unix {
         })
     }
 
-    /// A workspace and a throwaway `sshd` that accepts no key.
-    struct Ssh {
-        workspace: Workspace,
-        server: Server,
+    /// A workspace and a throwaway `sshd` that accepts no key, unless its settings say
+    /// so: `sshd` takes the first of each.
+    pub(super) struct Ssh {
+        pub(super) workspace: Workspace,
+        pub(super) server: Server,
     }
 
     impl Ssh {
         /// `None`, with a line saying so, where the machine has no `sshd`.
-        fn new(settings: &str) -> Option<Self> {
+        pub(super) fn new(settings: &str) -> Option<Self> {
             if !Path::new(SSHD).exists() {
                 eprintln!("not tested: {SSHD} is missing");
                 return None;
@@ -763,9 +767,8 @@ mod unix {
             fs::write(
                 &config,
                 format!(
-                    "HostKey {host}\nAuthorizedKeysFile none\nUsePAM no\nStrictModes no\n\
-                     PasswordAuthentication no\nKbdInteractiveAuthentication no\nPidFile none\n\
-                     {settings}"
+                    "{settings}HostKey {host}\nAuthorizedKeysFile none\nUsePAM no\nStrictModes no\n\
+                     PasswordAuthentication no\nKbdInteractiveAuthentication no\nPidFile none\n"
                 ),
             )
             .unwrap();
@@ -776,17 +779,17 @@ mod unix {
             Some(Self { workspace, server })
         }
 
-        fn key(&self, name: &str) -> String {
+        pub(super) fn key(&self, name: &str) -> String {
             make_key(&self.workspace, name)
         }
 
         /// The public half of the key `name`, as `known_hosts` writes it.
-        fn host_key(&self, name: &str) -> String {
+        pub(super) fn host_key(&self, name: &str) -> String {
             let public = fs::read_to_string(self.workspace.path(&format!("{name}.pub"))).unwrap();
             public.split(' ').take(2).collect::<Vec<_>>().join(" ")
         }
 
-        fn trust(&self, host_key: &str) {
+        pub(super) fn trust(&self, host_key: &str) {
             let address = self.server.address;
             fs::write(
                 self.workspace.path("home/.ssh/known_hosts"),
@@ -807,7 +810,11 @@ mod unix {
         }
 
         fn url(&self) -> String {
-            format!("ssh://{}@{}/r.git", user(), self.server.address)
+            self.url_of("/r.git")
+        }
+
+        pub(super) fn url_of(&self, path: &str) -> String {
+            format!("ssh://{}@{}{path}", user(), self.server.address)
         }
     }
 
