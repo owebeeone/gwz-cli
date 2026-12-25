@@ -144,9 +144,17 @@ before it has a selection at all, such as no workspace under the current
 directory or an unknown member id, is a typed error and exits `1`, as it does
 on every verb. A dry run shares these codes with the live run it rehearses.
 
+Every repository's selected SSH key file (`--identity`, `--remote-identity` or
+the configured identity) is checked before any repository is contacted, as
+`pull` and `push` do. An unusable key stops the whole request with
+`PermissionDenied`, and no remote-tracking ref moves.
+
 ## See also
 
 - [`gwz pull`](pull.md) — integrate what a fetch showed you.
 - [`gwz push`](push.md) — the mirror verb, and the source of `fetch`'s
   selection and exit-code conventions.
 - [Machine output](../MachineOutput.md#fetch-json) — the `fetch_repos` rows.
+- [Failed, rejected and partial results](../MachineOutput.md#failed-rejected-and-partial-results)
+  — how a run that exits `1` or `2` lists each failed or refused repository's
+  error in `errors`.

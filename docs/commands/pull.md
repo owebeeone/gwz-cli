@@ -65,8 +65,8 @@ gwz --sync ff-only pull --head --remote C
 
 **This build does not serve it.** The family name is looked up and the flag
 then falls through to ordinary Git remote resolution, so a family name that
-is not also a Git remote answers `GitCommandFailed: remote 'C' does not exist`
-(`GitCommandFailed` in this build's machine output).
+is not also a Git remote answers `MissingRemote: missing remote 'C'`
+(`MissingRemote` in this build's machine output).
 `--remote origin` keeps its usual meaning. Integrate from the receiving side
 with `gwz merge --remote <name>` instead; see [`gwz merge`](merge.md) and
 [Local Clones](../LocalClones.md).
@@ -91,6 +91,19 @@ with `gwz merge --remote <name>` instead; see [`gwz merge`](merge.md) and
   workspace-wide status, continue, abort, and preservation.
 - Other sync policies retain their existing behavior. In particular, rebase
   can still stop in native Git conflict state.
+- Once repositories have started to move, a member that fails does not stop
+  the others. It is reported as `Failed` with its error, the workspace lock
+  records the commit every member is really on, and the result is `Partial`,
+  or `Failed` when nothing moved; both exit with code 1. If the root moved but
+  finishing it or writing the lock failed, the root has a `Failed` row of its
+  own. A root that cannot be updated still stops the pull before any member
+  moves.
+- After a partial pull in which the root moved, repair the member that failed,
+  commit the workspace lock with `gwz commit`, and pull again. Until then the
+  root counts as changed, and a pull is refused.
+- Except with `--sync reset`, pull refuses to start when a file that Git does
+  not track is in its way. It cannot protect a file that another program creates
+  in the way in the moment the update itself runs.
 - Use `--dry-run` before large pulls.
 - Use `--jobs`, `--max-per-host`, `--progress-interval`, and `--ssh-timeout`
   to tune network behavior.

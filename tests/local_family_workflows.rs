@@ -13,9 +13,15 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
+
+// The crate's temp-dir helper, shared with the unit tests: a directory it
+// returns is one that call created, never one a parallel test holds.
+#[path = "../src/tests/temp_dir.rs"]
+mod temp_dir;
+
+use temp_dir::TempDir;
 
 /// A dispatched refusal: core answered, so the process exits 1 and machine
 /// modes carry the typed code on stdout.
@@ -27,6 +33,9 @@ const REJECTED: i32 = 2;
 const UNSUPPORTED: &str = "UnsupportedOperation";
 /// Design §7 / §11 item 13: `merge --remote <name>` named no ready member.
 const UNKNOWN_LOCAL: &str = "UnknownLocal";
+/// Design §6: a `pull`/`push` name that is neither a ready member nor a Git
+/// remote.
+const MISSING_REMOTE: &str = "MissingRemote";
 /// `dispose` (served since LCM2.2) and `dispose --keep` (since LCM1.1) in a
 /// workspace that is in no family.
 const MEMBER_NOT_FOUND: &str = "MemberNotFound";
@@ -74,6 +83,9 @@ fn family_verbs_reach_core_and_report_its_typed_refusal() {
             UNKNOWN_LOCAL,
         ),
         (vec!["merge", "--remote", "origin"], UNKNOWN_LOCAL),
+        // Pull keeps the Git-remote fall-through, so the same miss there is
+        // the existing missing remote, as docs/commands/pull.md prints it.
+        (vec!["pull", "--head", "--remote", "C"], MISSING_REMOTE),
     ] {
         let human = run(&temp, &args);
         assert_eq!(exit(&human), DISPATCHED, "{args:?}: {}", stderr(&human));
@@ -691,35 +703,6 @@ fn exit(output: &Output) -> i32 {
 
 fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).replace("\r\n", "\n")
-}
-
-struct TempDir {
-    path: PathBuf,
-}
-
-impl TempDir {
-    fn new(prefix: &str) -> Self {
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "gwz-cli-it-{prefix}-{}-{unique}",
-            std::process::id()
-        ));
-        std::fs::create_dir_all(&path).unwrap();
-        Self { path }
-    }
-
-    fn path(&self) -> &Path {
-        &self.path
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.path);
-    }
 }
 
 #[test]

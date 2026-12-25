@@ -1,9 +1,26 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
+
+// The crate's temp-dir helper, shared with the unit tests: a directory it
+// returns is one that call created, never one a parallel test holds.
+#[path = "../src/tests/temp_dir.rs"]
+mod temp_dir;
+
+use temp_dir::TempDir;
+
+/// The temp dir's path as the `&str` an argument list takes.
+trait PathStr {
+    fn path_str(&self) -> &str;
+}
+
+impl PathStr for TempDir {
+    fn path_str(&self) -> &str {
+        self.path().to_str().unwrap()
+    }
+}
 
 #[test]
 fn help_flags_print_usage() {
@@ -1013,6 +1030,73 @@ fn pull_head_dirty_member_blocks_partial_mutation() {
     );
 }
 
+/// A member whose own update fails once the pull has started to move repositories: the
+/// others are pulled and recorded, the failure is that member's row, and the exit code is 1.
+#[test]
+fn pull_head_reports_and_records_every_member_when_one_fails() {
+    for mode in [None, Some("--json"), Some("--jsonl")] {
+        let temp = TempDir::new("pull-partial");
+        let good = RemoteFixture::new_named("pull-partial-good", "good");
+        good.commit_and_push("README.md", "one", "initial");
+        let bad = RemoteFixture::new_named("pull-partial-bad", "bad");
+        let bad_first = bad.commit_and_push("README.md", "one", "initial");
+        assert_success(
+            &gwz(temp.path())
+                .args(["--root", temp.path_str(), "init", "--path", "repos"])
+                .args([bad.url(), good.url()])
+                .output()
+                .unwrap(),
+        );
+        let good_second = good.commit_and_push("README.md", "two", "second");
+        bad.commit_and_push("README.md", "two", "second");
+        // Another Git process holds the branch: no check before the update sees it.
+        fs::write(temp.path().join("repos/bad/.git/refs/heads/main.lock"), "").unwrap();
+
+        let output = gwz(temp.path())
+            .args(["--root", temp.path_str()])
+            .args(mode)
+            .args(["pull", "--head"])
+            .output()
+            .unwrap();
+
+        assert_exit_code(&output, 1);
+        assert_eq!(
+            repo_head(&temp.path().join("repos/bad")).as_ref(),
+            Some(&bad_first)
+        );
+        assert_eq!(
+            repo_head(&temp.path().join("repos/good")).as_ref(),
+            Some(&good_second)
+        );
+        let lock = fs::read_to_string(temp.path().join("gwz.conf/gwz.lock.yml")).unwrap();
+        assert!(lock.contains(&good_second), "{lock}");
+        assert!(lock.contains(&bad_first), "{lock}");
+        let document = match mode {
+            None => {
+                let stdout = normalized_stdout(&output);
+                assert!(stdout.starts_with("status: Partial\n"), "{stdout}");
+                assert!(
+                    stdout.contains("repos/bad Failed GitCommandFailed: "),
+                    "{stdout}"
+                );
+                assert!(stdout.contains("repos/good Ok"), "{stdout}");
+                continue;
+            }
+            Some("--json") => json(&output),
+            Some(_) => {
+                assert_jsonl_lifecycle(&output);
+                json_lines(&output).pop().unwrap()
+            }
+        };
+        assert_eq!(document["meta"]["aggregate_status"], "Partial");
+        let rows = document["members"].as_array().unwrap();
+        let row = |path: &str| rows.iter().find(|row| row["member_path"] == path).unwrap();
+        assert_eq!(row("repos/good")["status"], "Ok");
+        assert_eq!(row("repos/bad")["status"], "Failed");
+        assert_eq!(row("repos/bad")["error"]["code"], "GitCommandFailed");
+    }
+}
+
 #[test]
 fn clone_completes_workspace_from_root_url() {
     let temp = TempDir::new("clone-from-url");
@@ -1367,39 +1451,6 @@ impl RemoteFixture {
 fn init_bare_main(path: &Path) {
     let repo = git2::Repository::init_bare(path).unwrap();
     repo.set_head("refs/heads/main").unwrap();
-}
-
-struct TempDir {
-    path: PathBuf,
-}
-
-impl TempDir {
-    fn new(prefix: &str) -> Self {
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "gwz-cli-it-{prefix}-{}-{unique}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&path).unwrap();
-        Self { path }
-    }
-
-    fn path(&self) -> &Path {
-        &self.path
-    }
-
-    fn path_str(&self) -> &str {
-        self.path.to_str().unwrap()
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.path);
-    }
 }
 
 // --- dry-run absence-of-mutation coverage (DR-1..DR-5), through the binary, with the

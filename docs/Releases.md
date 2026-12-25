@@ -9,6 +9,70 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.0.22: pulls that keep going, and clearer failures
+
+1.0.22 (2026-12-25) is a patch release on 1.0.21. It adds no command or flag. It fixes how
+gwz behaves when something goes wrong in one repository of many.
+
+**Pull**
+
+- **One failing member no longer hides what the others did.** Once a pull has
+  checked every repository and starts to move them, it attempts each one, and
+  writes the lock for those that moved. It reports every failure, says
+  `Partial` or `Failed`, and exits 1. 1.0.21 stopped at the first failure and
+  left members on new commits that the lock did not record.
+
+**Remotes and sign-in**
+
+- **`gwz tag` pushes, fetches and lists remote tags in parallel**, within the
+  same limits as `gwz pull` (`--jobs`, `--max-per-host`). Deleting remote tags
+  is still one repository at a time.
+- **The SSH timeout defaults to 9 seconds**, up from 3. GitHub sometimes takes
+  longer than 3 to sign you in, which showed up as a false authentication
+  failure. A host that does not answer now takes longer to report;
+  `--ssh-timeout` still sets it.
+- **A credential helper is asked once** per connection. One whose answer the
+  server refused could be asked again many times.
+- **`gwz fetch` checks the SSH key you chose** before it contacts any remote,
+  as pull and push do.
+- An unknown name given to `--remote` is reported as a missing remote.
+- **Windows:** gwz refuses an `SSH_AUTH_SOCK` set by Git Bash, which it cannot
+  use, and says what to do. A build that lacks the ECDH key exchanges (see
+  1.0.21) says which variable to set when a host turns it away.
+
+**Errors and events**
+
+- A line that Git cannot read in a configuration file is reported by file and
+  line number. Its text, which can hold a proxy password, is no longer shown.
+- Paths that are not valid Unicode are refused. Before, gwz altered them.
+- A large file in a repository's history no longer stops the check that
+  `gwz local dispose` makes before it deletes a lane.
+- `gwz merge --remote NAME` accepts a member that only the receiving workspace
+  has, and leaves it as it is.
+- In JSON output, `errors` lists each failed or refused member once when the
+  result is `Partial`, `Failed` or `Rejected`, and events arrive in the order of
+  their sequence numbers.
+
+**Python driver (`gwz-py` 1.0.22)**
+
+- Waiting for a result no longer freezes other Python threads or an asyncio
+  event loop.
+- A failed call reports its own error from `operation_result`.
+- A `request_id` used again returns the new operation's result; one that is
+  still running is refused.
+- Progress events arrive at most once per member every 100 ms, as in the
+  command line. `progress_min_interval_ms=0` delivers all of them.
+- A request you build yourself must name the caller's directory. The driver no
+  longer falls back to the process's own; `Client` fills it in.
+
+Known limits:
+
+- As before, a file that another program creates in the way in the moment an
+  update runs is not protected: on macOS and Windows, one created inside a
+  tracked directory that the update turns into a file can be deleted.
+- A remote that redirects to another host works only if both accept the same
+  credential from the helper, as with `git` itself.
+
 ## 1.0.21: SSH works again on Windows
 
 1.0.21 (2026-12-09) is a patch release on 1.0.20. It changes no command, flag
@@ -120,7 +184,7 @@ driver-selected):
 
 Known limits: a file created inside a tracked directory that the update turns
 into a file, in the moment between the last check and the update, can still
-be removed on macOS and Windows; and a tracked directory spelled differently
+be removed on macOS and Windows (fixed in 1.0.22); and a tracked directory spelled differently
 by letter case on disk can refuse a pull that git completes.
 
 ## 1.0.18: root pushes no longer fail on objects a member lacks

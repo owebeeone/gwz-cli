@@ -1,8 +1,8 @@
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::Path;
 
 use super::*;
+use crate::tests::temp_dir::TempDir;
 
 mod commands;
 
@@ -741,7 +741,8 @@ pub(crate) fn init_directory_operand_refuses_root() {
 
 #[test]
 pub(crate) fn init_existing_local_repository_is_a_source() {
-    let base = std::env::temp_dir().join(format!("gwz-init-operand-{}", std::process::id()));
+    let temp = TempDir::new("init-operand");
+    let base = temp.path().to_path_buf();
     let repo = base.join("app");
     let bare = base.join("lib.git");
     let plain = base.join("plain");
@@ -770,5 +771,4 @@ pub(crate) fn init_existing_local_repository_is_a_source() {
         panic!("expected create workspace");
     };
     assert_eq!(Path::new(&request.workspace_root), plain.as_path());
-    fs::remove_dir_all(&base).unwrap();
 }

@@ -144,7 +144,12 @@ gwz --ssh-timeout 10 pull --head
 Recovery:
 
 - Confirm SSH agent keys or HTTPS credentials.
-- Increase `--ssh-timeout <secs>` for slow networks.
+- A Git credential helper is asked once per connection. If the host refuses its
+  answer, update the stored credential and run the command again.
+- On Windows, `SSH_AUTH_SOCK` must be unset or a local pipe
+  (`\\.\pipe\<name>`) unless Pageant is running. A Git Bash (MSYS) socket
+  path is refused.
+- Increase `--ssh-timeout <secs>` for slow networks (default 9).
 - Use `--jobs` and `--max-per-host` to reduce concurrency against a host.
 - To publish over HTTPS from a workspace cloned over SSH, switch its remotes as
   [Publication](Concepts.md#publication) describes.
