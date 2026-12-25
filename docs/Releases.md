@@ -11,7 +11,7 @@ the released CLI rather than unreleased work on `main`.
 
 ## 1.0.22: pulls that keep going, and clearer failures
 
-1.0.22 is a patch release on 1.0.21. It adds no command or flag. It fixes how
+1.0.22 (2026-12-25) is a patch release on 1.0.21. It adds no command or flag. It fixes how
 gwz behaves when something goes wrong in one repository of many.
 
 **Pull**
@@ -53,8 +53,9 @@ gwz behaves when something goes wrong in one repository of many.
   `gwz local dispose` makes before it deletes a lane.
 - `gwz merge --remote NAME` accepts a member that only the receiving workspace
   has, and leaves it as it is.
-- In JSON output, `errors` lists each failed or refused member once, and events
-  arrive in the order of their sequence numbers.
+- In JSON output, `errors` lists each failed or refused member once when the
+  result is `Partial`, `Failed` or `Rejected`, and events arrive in the order of
+  their sequence numbers.
 
 **Python driver (`gwz-py` 1.0.22)**
 
@@ -68,9 +69,16 @@ gwz behaves when something goes wrong in one repository of many.
 - A request you build yourself must name the caller's directory. The driver no
   longer falls back to the process's own; `Client` fills it in.
 
-Known limit: `gwz branch --create --switch`, `gwz merge` and `gwz materialize`
-do not yet have the protection that pull has for files that appear in a
-directory being replaced by a file.
+Known limits:
+
+- `gwz branch --create --switch`, `gwz merge` and `gwz materialize` do not yet
+  have the protection that pull has for files that appear in a directory being
+  replaced by a file.
+- On macOS and Windows, a pull that replaces a directory by a file fails if the
+  same update changes a read-only file. Make that file writable, run
+  `git restore .` in the repository and pull again.
+- A remote that redirects to another host works only if both accept the same
+  credential from the helper, as with `git` itself.
 
 ## 1.0.21: SSH works again on Windows
 
