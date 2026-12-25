@@ -1234,6 +1234,7 @@ dependencies = [
  "gwz-credentials",
  "gwz-git-url",
  "gwz-pool",
+ "gwz-process",
  "russh",
  "tokio",
 ]

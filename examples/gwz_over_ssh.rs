@@ -1,7 +1,7 @@
 //! `gwz` with GWZ's own SSH instead of libgit2's, for development.
 //!
-//! It signs in with `--identity`, or with the keys of the SSH agent, and compares the
-//! server with `~/.ssh/known_hosts`. Every other address goes the way it does in `gwz`:
+//! It signs in with `--identity`, or with the keys of the SSH agent, or with a password
+//! from Git's credential helper, and compares the server with `~/.ssh/known_hosts`. Every other address goes the way it does in `gwz`:
 //!
 //! ```sh
 //! cargo run --example gwz_over_ssh -- fetch --target repos/a
@@ -29,6 +29,7 @@ fn main() {
     gwz::run(Some(Arc::new(Ssh::new(Settings {
         home,
         agent,
+        git: Some("git".into()),
         limits,
     }))));
 }
