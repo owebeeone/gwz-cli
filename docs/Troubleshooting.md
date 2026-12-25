@@ -153,9 +153,15 @@ Recovery:
 - "a Git credential helper asked on the terminal" means that the helper wants an
   answer typed in, which `gwz` does not let it do. Use one that has the answer
   stored or opens a window.
-- "the address leads to another host" means that the server sent `gwz` on to a
-  host that asks for a sign-in. `gwz` signs in only to the host of the address, so
-  give the remote its new address with `git remote set-url`.
+- "The address leads to another host": the server sent gwz on to another host, and gwz
+  signs in only to the host that the remote's address names. If you trust the new
+  one, set its address with `git remote set-url` in that repository. For a member,
+  `gwz repo sync` then records it in the manifest. When a clone is refused there is no
+  repository yet: clone from the new address. If the address of a member is refused, it
+  must be corrected in the workspace that you clone from.
+- "The host cannot be told for certain" or "is missing or can be read in more than one
+  way" or "has an unusable host": write the remote's address without special characters before or in the host name,
+  and an IP number as four plain decimal numbers.
 - On Windows, `SSH_AUTH_SOCK` must be unset or a local pipe
   (`\\.\pipe\<name>`) unless Pageant is running. A Git Bash (MSYS) socket
   path is refused.
