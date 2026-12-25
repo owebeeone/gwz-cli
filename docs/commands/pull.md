@@ -102,14 +102,8 @@ with `gwz merge --remote <name>` instead; see [`gwz merge`](merge.md) and
   commit the workspace lock with `gwz commit`, and pull again. Until then the
   root counts as changed, and a pull is refused.
 - Except with `--sync reset`, pull refuses to start when a file that Git does
-  not track is in its way. A file that appears while the pull is running, in a
-  tracked directory that the update turns into a file, makes that repository
-  fail and stays where it is. Tracked files the update had already removed can
-  then be restored with `git restore .`.
-- An update that turns a tracked directory into a file writes over the other
-  files it changes instead of replacing them. On macOS and Windows it therefore
-  fails when one of them is read-only; make that file writable, run
-  `git restore .` and pull again.
+  not track is in its way. It cannot protect a file that another program creates
+  in the way in the moment the update itself runs.
 - Use `--dry-run` before large pulls.
 - Use `--jobs`, `--max-per-host`, `--progress-interval`, and `--ssh-timeout`
   to tune network behavior.

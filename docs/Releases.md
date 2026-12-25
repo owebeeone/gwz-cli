@@ -21,10 +21,6 @@ gwz behaves when something goes wrong in one repository of many.
   writes the lock for those that moved. It reports every failure, says
   `Partial` or `Failed`, and exits 1. 1.0.21 stopped at the first failure and
   left members on new commits that the lock did not record.
-- **Files that appear during the update are kept.** On macOS and Windows, a
-  file created inside a tracked directory in the moment the update turned that
-  directory into a file could be deleted. That member now fails and the file
-  stays.
 
 **Remotes and sign-in**
 
@@ -71,12 +67,9 @@ gwz behaves when something goes wrong in one repository of many.
 
 Known limits:
 
-- `gwz branch --create --switch`, `gwz merge` and `gwz materialize` do not yet
-  have the protection that pull has for files that appear in a directory being
-  replaced by a file.
-- On macOS and Windows, a pull that replaces a directory by a file fails if the
-  same update changes a read-only file. Make that file writable, run
-  `git restore .` in the repository and pull again.
+- As before, a file that another program creates in the way in the moment an
+  update runs is not protected: on macOS and Windows, one created inside a
+  tracked directory that the update turns into a file can be deleted.
 - A remote that redirects to another host works only if both accept the same
   credential from the helper, as with `git` itself.
 
