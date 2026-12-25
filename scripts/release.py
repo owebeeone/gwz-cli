@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Reconcile the gwz-cli ``release`` branch for a new release, in a throwaway worktree.
 
-gwz-cli ships from its ``release`` branch, which differs from ``main`` in exactly one
-way: the gwz-core dependency. On ``main`` it is a local ``path``; on ``release`` it is an
-exact crates.io pin, ``gwz-core = "=X.Y.Z"`` (gwz-core dev-docs/GwzCratesIoPlan.md D6), so
+gwz-cli ships from its ``release`` branch, which differs from ``main`` in where it takes the
+project's other crates from. On ``main`` they are local ``path``s; on ``release`` gwz-core is an
+exact crates.io pin, ``gwz-core = "=X.Y.Z"`` (gwz-core dev-docs/GwzCratesIoPlan.md D6), and the
+crates of ``../gwz-crates`` and ``../git2-rs`` are taken by their version alone, so
 the branch builds standalone and the ``gwz`` package itself can be published. This script
 automates RELEASE.md steps 2-5 for a given tag:
 
@@ -12,13 +13,16 @@ automates RELEASE.md steps 2-5 for a given tag:
      core tag without its ``v``) on crates.io, polling
      ``https://crates.io/api/v1/crates/gwz-core/X.Y.Z`` for up to ``--registry-timeout``
      seconds. gwz-core's release workflow publishes it; this script never publishes.
-  2. In a temporary ``git worktree`` checked out on ``release``, merge ``main`` (the
-     gwz-core dep line auto-resolves to release's form because main never edits it -- the
-     "merge gotcha" documented in RELEASE.md).
-  3. Reconcile Cargo.toml: pin ``gwz-core = "=X.Y.Z"`` and set the package version (and the
-     two Bazel artifact versions) to match. A ``release`` branch still carrying the ``git`` +
-     ``tag`` pin of 1.0.11 and earlier is migrated to the registry pin; any other shape of the
-     dependency is refused.
+     Then refuse, naming them, if any path package of main's Cargo.lock is not on crates.io in
+     that very version: ``../gwz-crates`` and ``../git2-rs`` publish theirs on their own.
+  2. In a temporary ``git worktree`` checked out on ``release``, merge ``main``. A conflict in
+     Cargo.toml or Cargo.lock takes main's file: step 3 rewrites every line in which
+     ``release`` differs, and cargo regenerates the lock.
+  3. Reconcile Cargo.toml: pin ``gwz-core = "=X.Y.Z"``, take the neighbours' crates by version
+     alone, and set the package version (and the two Bazel artifact versions) to match. A
+     ``release`` branch still carrying the ``git`` + ``tag`` pin of 1.0.11 and earlier is
+     migrated to the registry pin, as is main's ``path``; any other shape of the dependency is
+     refused.
   4. Regenerate Cargo.lock and assert it takes gwz-core ``X.Y.Z`` and every internal ``gwz-*``
      crate from crates.io (not from git, and not as the workspace ``path`` dependency);
      ``cargo build`` + ``cargo test`` in that standalone worktree; check the generated CLI
@@ -65,6 +69,9 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import neighbours  # noqa: E402  (scripts/neighbours.py)
+
 # scripts/release.py -> the gwz-cli repo root is one level up.
 REPO = Path(__file__).resolve().parent.parent
 
@@ -79,10 +86,11 @@ REGISTRY_POLL_SECONDS = 15
 HTTP_TIMEOUT = 30
 REGISTRY_FOUND = 200
 
-# The two shapes the release branch's gwz-core line may have when a release starts, each
-# matched against the whole line: the exact registry pin this script writes, and the git + tag
-# pin every release up to 1.0.11 carried (migrated once, at the first release on the registry).
+# The shapes the merged gwz-core line may have, each matched against the whole line: the exact
+# registry pin this script writes, main's path (from a merge conflict, which takes main's file),
+# and the git + tag pin every release up to 1.0.11 carried.
 CORE_REGISTRY_PIN = re.compile(r'gwz-core\s*=\s*"=[^"\s]+"')
+CORE_MAIN_PATH = re.compile(r'gwz-core\s*=\s*\{\s*path\s*=\s*"\.\./gwz-core"\s*\}')
 CORE_GIT_TAG_PIN = re.compile(
     r'gwz-core\s*=\s*\{\s*(?:git\s*=\s*"[^"]+"\s*,\s*tag\s*=\s*"[^"]+"'
     r'|tag\s*=\s*"[^"]+"\s*,\s*git\s*=\s*"[^"]+")\s*\}'
@@ -217,6 +225,16 @@ def wait_for_registry_core(
         sleep(interval)
 
 
+def verify_neighbours_published(main: str, index: str):
+    """Every path package of main's lock but `gwz` itself must be on crates.io at its version."""
+    lock = git(["show", f"{main}:Cargo.lock"], capture=True).stdout
+    missing = neighbours.unpublished(lock, {"gwz"}, index)
+    if missing:
+        fail("crates.io does not have these crates, which main takes from a path:\n  "
+             + "\n  ".join(missing) + "\npublish them from their repositories first")
+    log("verified every path dependency of main is on crates.io at the same version")
+
+
 def checkout_gwz_core(url: str, tag: str, target: Path):
     """Check out the exact core release beside the standalone CLI worktree.
 
@@ -241,22 +259,23 @@ def merge_head_exists(worktree) -> bool:
 
 
 def do_merge(worktree, main: str, release: str):
-    """Merge `main` into the release worktree (stopping before commit). Resolves a Cargo.lock-only
-    conflict (cargo regenerates it); aborts + fails on any other conflict or genuine merge error."""
+    """Merge `main` into the release worktree (stopping before commit). A conflict in Cargo.toml or
+    Cargo.lock takes main's file; aborts + fails on any other conflict or genuine merge error."""
     already = is_ancestor(main, release)
     merge = run(["git", "-C", worktree, "merge", "--no-ff", "--no-commit", main], capture=True, check=False)
     conflicts = [c for c in git_wt(worktree, ["diff", "--name-only", "--diff-filter=U"],
                                    capture=True).stdout.split() if c]
     if conflicts:
-        other = [c for c in conflicts if c != "Cargo.lock"]
+        other = [c for c in conflicts if c not in ("Cargo.toml", "Cargo.lock")]
         if other:
             git_wt(worktree, ["merge", "--abort"], check=False)
-            fail("merge produced conflicts beyond Cargo.lock (only the gwz-core dep should ever "
-                 "differ between main and release):\n  " + "\n  ".join(other))
-        # Cargo.lock conflict is benign here: the lock is regenerated from the reconciled Cargo.toml.
-        git_wt(worktree, ["checkout", "--theirs", "--", "Cargo.lock"], check=False)
-        git_wt(worktree, ["add", "Cargo.lock"])
-        log("resolved a Cargo.lock merge conflict (cargo generate-lockfile will regenerate it)")
+            fail("merge conflicts beyond Cargo.toml and Cargo.lock:\n  " + "\n  ".join(other))
+        # release differs from main in Cargo.toml only by what reconcile_cargo_toml writes, and
+        # the lock is regenerated from that.
+        for path in conflicts:
+            git_wt(worktree, ["checkout", "--theirs", "--", path])
+            git_wt(worktree, ["add", path])
+        log(f"resolved merge conflicts in {', '.join(conflicts)} toward {main}")
     elif not merge_head_exists(worktree):
         # No conflicts and no merge in progress: either up to date, or a genuine merge error.
         if already:
@@ -294,28 +313,28 @@ def core_dependency_index(lines: list[str]) -> int:
 
 
 def reconcile_cargo_toml(worktree, core_version: str, version: str) -> bool:
-    """Pin gwz-core to exactly `core_version` from crates.io and set the package version, in
-    Cargo.toml and the two CLI Bazel artifacts. Returns True if it changed a file, False if both
-    were already reconciled (idempotent re-run).
+    """Pin gwz-core to exactly `core_version` from crates.io, take the neighbours' crates by
+    version alone and set the package version, in Cargo.toml and the two CLI Bazel artifacts.
+    Returns True if it changed a file, False if both were already reconciled (idempotent re-run).
 
-    Accepts the registry pin this script writes and, once, the git + tag pin of the releases up
-    to 1.0.11. Every other shape fails -- main's `path` form carried in by the merge, a `branch`
-    or `rev` pin, extra keys such as `features`, a requirement that is not exact -- because
-    rewriting it would silently change what the release builds.
+    Accepts the registry pin this script writes, main's `path` and the git + tag pin of the
+    releases up to 1.0.11. Every other shape fails -- a `branch` or `rev` pin, extra keys such as
+    `features`, a requirement that is not exact -- because rewriting it would silently change
+    what the release builds.
     """
     path = worktree / "Cargo.toml"
     text = path.read_text(encoding="utf-8")
-    lines = text.split("\n")
+    try:
+        lines = neighbours.registry_form(text).split("\n")
+    except ValueError as error:
+        fail(f"Cargo.toml: {error}")
 
     index = core_dependency_index(lines)
     current = lines[index].strip()
-    if CORE_REGISTRY_PIN.fullmatch(current):
-        migrated = False
-    elif CORE_GIT_TAG_PIN.fullmatch(current):
-        migrated = True
-    else:
+    migrated = CORE_GIT_TAG_PIN.fullmatch(current)
+    if not (migrated or CORE_REGISTRY_PIN.fullmatch(current) or CORE_MAIN_PATH.fullmatch(current)):
         fail(f"unexpected gwz-core dependency on the release branch: `{current}` -- expected the "
-             'registry pin `gwz-core = "=X.Y.Z"` or, before the first registry release, '
+             "registry pin `gwz-core = \"=X.Y.Z\"`, main's sibling path or, up to 1.0.11, "
              '`gwz-core = { git = "...", tag = "vX.Y.Z" }` (did main edit the dependency line?)')
     lines[index] = f'gwz-core = "={core_version}"'
 
@@ -514,6 +533,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--registry-timeout", type=float, default=DEFAULT_REGISTRY_TIMEOUT,
                         help="seconds to wait for gwz-core X.Y.Z to appear on crates.io before "
                              "failing (default: %(default)s)")
+    parser.add_argument("--index", default=neighbours.INDEX,
+                        help="crates.io index to look for the neighbours' crates in (default: %(default)s)")
     parser.add_argument("--main", default="main", help="source branch to merge from (default: main)")
     parser.add_argument("--release", default="release", help="release branch to reconcile (default: release)")
     parser.add_argument("--no-test", action="store_true",
@@ -548,6 +569,7 @@ def main():
     core_url = args.core_url
     verify_core_tag(core_url, core_tag)
     wait_for_registry_core(core_version, timeout=args.registry_timeout)
+    verify_neighbours_published(args.main, args.index)
 
     # If the tag already exists, the release is already cut: never advance release past it and never
     # move it. Checking here -- before any commit -- also removes any commit-but-no-tag window.

@@ -1,14 +1,18 @@
 # Releasing gwz-cli
 
-gwz-cli is the CLI binary. It depends on **gwz-core**, and that dependency is the only
-thing that differs between branches:
+gwz-cli is the CLI binary. It depends on **gwz-core** and on crates of **gwz-crates** and
+**git2-rs**, and where those come from is the only thing that differs between branches:
 
 - **`main` (dev):** `gwz-core = { path = "../gwz-core" }` — builds against the local
-  sibling checkout, so you must have `../gwz-core` checked out next to this repo. The
+  sibling checkout, so you must have `../gwz-core` checked out next to this repo, and
+  `../gwz-crates` and `../git2-rs` (`.github/checkout-neighbours.sh` checks those two out at
+  the commits `.github/*.commit` pin, in CI too). Each of their crates is named with its
+  `path` and its `version`, dev-dependencies too. The
   crate `version` carries a `-dev` suffix. **Do not cut release tags here.**
 - **`release`:** `gwz-core = "=X.Y.Z"` — an exact pin on the gwz-core release published on
   crates.io, so the branch is standalone-buildable and reproducible, and the `gwz` package
-  can itself be published (crates.io accepts neither git nor path-only dependencies).
+  can itself be published (crates.io accepts neither git nor path-only dependencies). The
+  crates of `gwz-crates` and `git2-rs` keep their version and lose their path.
   **Release tags are cut off `release`.** Releases up to 1.0.11 pinned
   `gwz-core = { git = "https://github.com/owebeeone/gwz-core", tag = "vX.Y.Z" }` instead;
   `scripts/release.py` moves that line to the registry pin the first time it meets it.
@@ -20,10 +24,13 @@ thing that differs between branches:
    `vX.Y.Z`. gwz-core's release workflow publishes gwz-core and its internal crates to
    crates.io; that run must finish before this release, because the `release` branch
    resolves gwz-core `X.Y.Z` from crates.io, not from the tag.
+   The same goes for every crate of `gwz-crates` and `git2-rs`, at the version main's
+   `Cargo.lock` names: their `publish.yml` publishes them. The script lists what is missing.
 2. `git switch release && git merge main`.
 3. Reconcile the one intentional branch difference: the `gwz-core` dependency must stay the
    **exact registry pin** and name the gwz-core release that contains the code this release
-   relies on: `gwz-core = "=X.Y.Z"` (NOT the `path` form that lives on `main`).
+   relies on: `gwz-core = "=X.Y.Z"` (NOT the `path` form that lives on `main`). Take the
+   `path` out of every other dependency that has one.
 4. Set the real release `version` (drop the `-dev` suffix), run `cargo generate-lockfile` to
    refresh `Cargo.lock` (gwz-core and its internal `gwz-*` crates must come from
    `registry+https://github.com/rust-lang/crates.io-index`), then `cargo test` and
@@ -69,10 +76,10 @@ named in the GitHub OIDC token.
 `gwz-core = "=X.Y.Z"`. As long as `main` never edits that dependency line, merging `main` →
 `release` resolves it cleanly to release's form. The release-time job is to make sure the pin
 names the gwz-core version that actually contains the gwz-core code this gwz-cli release uses
-(per step 1), and that crates.io already serves it — bump it every release. If `main` does
-edit the line, the merge brings `main`'s `path` form (or a conflict) into `release`; the
-release script refuses that rather than rewriting it, since a path dependency builds only
-inside `gwz-dev` and cannot be published.
+(per step 1), and that crates.io already serves it — bump it every release. A conflict in
+`Cargo.toml`, as when `main` edits a line beside it, takes `main`'s file: the release script
+writes every line in which `release` differs. It refuses any gwz-core line but the two above
+and the old git + tag pin.
 
 ## Slow architecture tests
 
