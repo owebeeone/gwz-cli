@@ -9,6 +9,69 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.0.23: security fix for saved passwords
+
+1.0.23 (2026-12-26) is a security release on 1.0.22. **Update now.** It adds no
+command or flag, and holds only this fix.
+
+**What was wrong**
+
+When a server asks for a user name and password, gwz gets them from your Git
+credential helper. It could ask the helper about one host and send the answer to
+another. Someone who gets you to clone or fetch from an address, for example in
+a workspace that you got from them, could receive a password or token that you
+saved for another host, such as GitHub. This happened in three ways:
+
+- **An address made for the purpose**, or a server that sends gwz on to one.
+- **A server addressed by its IP number** instead of a name. It could be sent a
+  password saved for another host, without anyone meaning harm.
+- **A redirect to another host.** On Windows gwz asked about the old host and
+  sent the answer to the new one. On macOS and Linux a password already sent to
+  the old host could go along.
+
+The same could happen with an SSH server that takes only passwords. SSH keys
+were not at risk.
+
+**Every release before 1.0.23 is affected**, the 0.x ones and `gwz-py` included.
+This was seen in 1.0.22 and 0.14.0 on macOS. That the other releases, Linux and
+Windows have it too, and that on Windows the sign-in of your session could go
+along with a redirect, was found by reading the code.
+
+**What you should do**
+
+- Update `gwz`, and `gwz-py` if you use it.
+- If you ever ran one of these releases on a workspace or an address from someone
+  you do not trust, or on a server addressed by its IP number, replace the
+  passwords and tokens in your credential helper.
+- If you keep an older gwz to finish a merge that it started, use it only with
+  servers that you trust.
+
+**What changes**
+
+- A credential helper is asked only about the host that the remote's address
+  names, after your `insteadOf` rules, and its answer goes only there. A user
+  name and password written in the address go to no other host either.
+- **A private repository behind a redirect to another host is refused**, with
+  "the address leads to another host". Set the new address with `git remote
+  set-url`, or use it when you clone. A public one still works, as does a
+  redirect on the same host. On Windows a public one is refused too if the old
+  address is on your own machine, in the intranet or a trusted site, because
+  Windows could sign in there as you.
+- An HTTP address whose host can be read in more than one way is refused before
+  anything is sent: one with `%`, `?`, `#` or a backslash in its host, with an IP
+  number that is not four plain decimal numbers, such as `127.1` or one with a
+  leading zero, or with a bare `?` or `#` in the user name or password. Write
+  those two as `%3F` and `%23`.
+- Where the host cannot be told for certain, no helper is asked, and the message
+  says so.
+- For a server addressed by its IP number, the helper is now told the address
+  and port. If it has nothing saved for them, sign in there once with `git` to
+  save it.
+
+**Known fault:** as in earlier releases, a malformed redirect can end gwz with a
+crash in libgit2. No password is sent. A few that 1.0.22 reported as an error now
+do so too.
+
 ## 1.0.22: pulls that keep going, and clearer failures
 
 1.0.22 (2026-12-25) is a patch release on 1.0.21. It adds no command or flag. It fixes how
