@@ -103,7 +103,7 @@ fn dispatch_in(temp: &TempDir, args: &[&str]) -> Result<CliResponse, CliError> {
     owned.extend(args.iter().map(|item| (*item).to_owned()));
     let invocation = parse_args_with_request_id(owned, "req_dispatch", temp.path())
         .unwrap_or_else(|error| panic!("{}: {}", args.join(" "), error.message));
-    execute_invocation(&invocation)
+    execute_invocation(&invocation, &Default::default())
 }
 
 fn run_in(temp: &TempDir, args: &[&str]) -> CliError {

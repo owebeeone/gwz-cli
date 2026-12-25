@@ -10,20 +10,35 @@
 //! automatic sweep, which never runs for a hook-created worktree (S4.1).
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+
+use gwz_connect::CallContext;
+use gwz_process::{ProcessError, Program};
+
+use crate::interrupt::unheard;
 
 use super::create::canonical;
 use super::env::HookEnv;
 use super::ignore::{Patterns, enclosing_repository};
 use super::{Classification, HookContext, HookFailure, HookSuccess};
 
+/// Asks Git something. `gwz` does not outlive a Ctrl-C meanwhile, for the
+/// callers read a failure as an answer.
 fn git(repository: &Path, args: &[&str]) -> Result<String, String> {
-    let output = Command::new("git")
+    run_git(&unheard(), repository, args)
+}
+
+fn run_git(call: &CallContext, repository: &Path, args: &[&str]) -> Result<String, String> {
+    let output = Program::new("git")
         .arg("-C")
         .arg(repository)
         .args(args)
-        .output()
-        .map_err(|error| format!("git {} failed to start: {error}", args.join(" ")))?;
+        .run(call, gwz_core::git::OUTPUT_LIMIT)
+        .map_err(|error| match error {
+            ProcessError::NotStarted { source, .. } => {
+                format!("git {} failed to start: {source}", args.join(" "))
+            }
+            error => error.to_string(),
+        })?;
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     } else {
@@ -122,7 +137,9 @@ pub(crate) fn create_worktree(
     }
     let base = base_ref(&repository, context.options.base_ref.as_deref());
     let path = worktree.to_string_lossy().into_owned();
-    git(
+    // Told to end, Git removes what it has made of the worktree.
+    run_git(
+        &env.call(),
         &repository,
         &["worktree", "add", "-b", &branch, &path, &base],
     )
@@ -146,9 +163,13 @@ pub(crate) fn create_worktree(
 /// `git worktree remove`, never `--force`: a dirty worktree makes the hook
 /// fail and keeps the session, matching D3, and a locked worktree -- what
 /// Claude holds on a running agent's -- is refused too.
-pub(crate) fn remove_worktree(repository: &Path, worktree: &Path) -> Result<(), HookFailure> {
+pub(crate) fn remove_worktree(
+    env: &dyn HookEnv,
+    repository: &Path,
+    worktree: &Path,
+) -> Result<(), HookFailure> {
     let path = worktree.to_string_lossy().into_owned();
-    git(repository, &["worktree", "remove", &path]).map_err(|error| {
+    run_git(&env.call(), repository, &["worktree", "remove", &path]).map_err(|error| {
         HookFailure::refused(
             format!(
                 "git worktree remove refused {}: {error}",

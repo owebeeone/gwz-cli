@@ -28,6 +28,7 @@ mod hook_help;
 mod impl_from_syncarg_for_gwz_core_syncbehavior;
 mod init_after;
 mod init_long;
+mod interrupt;
 mod local_after;
 mod local_list_render;
 mod local_long;
@@ -155,6 +156,7 @@ pub(crate) use url_scheme_arg::*;
 pub use cli_reference::cli_reference_markdown;
 
 pub fn run() {
+    let interrupt = interrupt::Interrupt::listen();
     let mut args = std::env::args_os().skip(1);
     if args.next().as_deref() == Some(std::ffi::OsStr::new("--build-info")) && args.next().is_none()
     {
@@ -198,8 +200,9 @@ pub fn run() {
                     invocation.output,
                     invocation.start_dir.as_path(),
                     new_operation_id(),
+                    &interrupt,
                 ) {
-                    Ok(exit) => std::process::exit(exit.code),
+                    Ok(exit) => interrupt.exit(exit.code),
                     Err(error) => {
                         match invocation.output {
                             OutputMode::Json | OutputMode::Jsonl => {
@@ -212,7 +215,7 @@ pub fn run() {
                                 );
                             }
                         }
-                        std::process::exit(1);
+                        interrupt.exit(1);
                     }
                 }
             }
@@ -220,10 +223,14 @@ pub fn run() {
             // on stdin, one line of stdout, one line of stderr and the exit
             // code Claude reads (D1).
             if let CliRequest::Hook(hook) = &invocation.request {
-                std::process::exit(hook_exec::run_hook(hook, invocation.start_dir.as_path()));
+                interrupt.exit(hook_exec::run_hook(
+                    hook,
+                    invocation.start_dir.as_path(),
+                    &interrupt,
+                ));
             }
             if let CliRequest::ClaudeCodeSetup(setup) = &invocation.request {
-                std::process::exit(hook_exec::run_claude_code_setup(
+                interrupt.exit(hook_exec::run_claude_code_setup(
                     setup,
                     invocation.start_dir.as_path(),
                 ));
@@ -238,21 +245,21 @@ pub fn run() {
                     invocation.start_dir.as_path(),
                     new_operation_id(),
                 ) {
-                    Ok(exit) => std::process::exit(exit.code),
+                    Ok(exit) => interrupt.exit(exit.code),
                     Err(error) => {
                         let exit = exit_code_for_log_error(&error);
                         match invocation.output {
                             OutputMode::Json | OutputMode::Jsonl => {
                                 let mut stdout = std::io::stdout().lock();
                                 match write_log_machine_error(&error, &mut stdout) {
-                                    Ok(write_exit) => std::process::exit(write_exit.code),
+                                    Ok(write_exit) => interrupt.exit(write_exit.code),
                                     Err(write_error) => {
                                         eprintln!(
                                             "gwz: {}",
                                             write_error
                                                 .human_message_with_transport(invocation.verbose)
                                         );
-                                        std::process::exit(1);
+                                        interrupt.exit(1);
                                     }
                                 }
                             }
@@ -263,11 +270,11 @@ pub fn run() {
                                 );
                             }
                         }
-                        std::process::exit(exit);
+                        interrupt.exit(exit);
                     }
                 }
             }
-            match execute_invocation(&invocation) {
+            match execute_invocation(&invocation, &interrupt) {
                 Ok(response) => {
                     let rendered = render_response_with_transport(
                         &response,
@@ -277,7 +284,7 @@ pub fn run() {
                     if !rendered.is_empty() {
                         println!("{rendered}");
                     }
-                    std::process::exit(exit_code_for_response(&response.envelope));
+                    interrupt.exit(exit_code_for_response(&response.envelope));
                 }
                 Err(error) => {
                     // F9: structured machine output keeps errors on the same channel
@@ -293,13 +300,13 @@ pub fn run() {
                             );
                         }
                     }
-                    std::process::exit(1);
+                    interrupt.exit(1);
                 }
             }
         }
         Err(error) => {
             eprintln!("gwz: {}", error.human_message());
-            std::process::exit(2);
+            interrupt.exit(2);
         }
     }
 }

@@ -873,3 +873,9 @@ GWZ maps aggregate status to process exit codes:
 | `Rejected` | `2` |
 
 Argument parsing and top-level CLI construction errors also exit non-zero.
+
+After Ctrl-C, `gwz` ends as an interrupted program does: on Unix it dies of
+SIGINT, which a shell shows as `130`, and on Windows it exits `130`. If the
+Ctrl-C ended a `git commit` or `git tag` that `gwz` ran, there is still one
+whole answer first, with the error code `Cancelled` (`cancelled`, 79). At any
+other moment `gwz` can end without an answer.

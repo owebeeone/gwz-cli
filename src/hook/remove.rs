@@ -150,7 +150,7 @@ pub(crate) fn run_worktree_remove(
     if let Some(repository) = super::ignore::enclosing_repository(&context.project_dir) {
         let repository = canonical(&repository);
         if fallback::registered_worktrees(&repository).contains(&path) {
-            fallback::remove_worktree(&repository, &path)?;
+            fallback::remove_worktree(env, &repository, &path)?;
             let name = path
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned());

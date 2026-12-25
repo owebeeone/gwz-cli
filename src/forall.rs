@@ -1,8 +1,13 @@
-use std::process::{Command, ExitStatus};
+use std::error::Error;
+use std::process::ExitStatus;
 
 use clap::Args;
 
+use gwz_core::model::{ErrorCode, ModelError};
 use gwz_core::{ExecMode, ExecRequest, ExecResult, MemberEntry};
+use gwz_process::{ProcessError, Program};
+
+use crate::interrupt::Interrupt;
 
 #[derive(Clone, Debug, Args)]
 pub(crate) struct ForallArgs {
@@ -53,6 +58,7 @@ pub(crate) fn execute_forall(
     continue_on_fail: bool,
     no_banner: bool,
     operation_id: String,
+    interrupt: &Interrupt,
 ) -> Result<crate::CliResponse, gwz_core::model::ModelError> {
     let root = gwz_core::workspace_ops::resolve_request_workspace_root(start, meta)?;
     let mut target_meta = meta.clone();
@@ -87,7 +93,17 @@ pub(crate) fn execute_forall(
         members,
         continue_on_fail: continue_on_fail.then_some(true),
     };
-    let results = run_forall(&request, no_banner, root.to_string_lossy().as_ref());
+    let root = root.to_string_lossy();
+    let results = run_forall(&request, no_banner, root.as_ref(), interrupt);
+    if interrupt.cancel().is_cancelled() {
+        return Err(ModelError::new(
+            ErrorCode::Cancelled,
+            format!(
+                "forall was interrupted after {} of {selected} target(s)",
+                results.len()
+            ),
+        ));
+    }
 
     let failures: Vec<String> = results
         .iter()
@@ -214,26 +230,42 @@ pub(crate) fn filter_projects(
 /// (argv mode) `{@}` → member path. Child stdio is **inherited** (streamed live); a
 /// `=== <path> ===` banner goes to **stderr** per member unless `no_banner`. Runs every member
 /// unless `req.continue_on_fail` is false (`--abort-on-error`), which stops at the first failing
-/// member. Returns one `ExecResult` per member actually run.
-pub(crate) fn run_forall(req: &ExecRequest, no_banner: bool, root: &str) -> Vec<ExecResult> {
+/// member. A Ctrl-C is the command's to act on, and stops the loop once the command has ended.
+/// Returns one `ExecResult` per member actually run.
+pub(crate) fn run_forall(
+    req: &ExecRequest,
+    no_banner: bool,
+    root: &str,
+    interrupt: &Interrupt,
+) -> Vec<ExecResult> {
     let continue_on_fail = req.continue_on_fail.unwrap_or(false);
     let mut results = Vec::with_capacity(req.members.len());
     for member in &req.members {
         if !no_banner {
             eprintln!("=== {} ===", member.path);
         }
-        let result = run_one(req, member, root);
+        let result = match run_one(req, member, root, interrupt) {
+            // Interrupted before it started.
+            Err(ProcessError::Stopped(_)) => break,
+            Err(error) => spawn_failure(member, &error.source().unwrap_or(&error).to_string()),
+            Ok(result) => result,
+        };
         let failed = !is_success(&result);
         results.push(result);
-        if failed && !continue_on_fail {
+        if interrupt.cancel().is_cancelled() || (failed && !continue_on_fail) {
             break;
         }
     }
     results
 }
 
-fn run_one(req: &ExecRequest, member: &MemberEntry, root: &str) -> ExecResult {
-    let mut command = match req.mode {
+fn run_one(
+    req: &ExecRequest,
+    member: &MemberEntry,
+    root: &str,
+    interrupt: &Interrupt,
+) -> Result<ExecResult, ProcessError> {
+    let command = match req.mode {
         ExecMode::Argv => {
             // Substitute `{@}` → member path in each argv element.
             let mut args = req
@@ -241,11 +273,9 @@ fn run_one(req: &ExecRequest, member: &MemberEntry, root: &str) -> ExecResult {
                 .iter()
                 .map(|arg| arg.replace("{@}", &member.path));
             let Some(program) = args.next() else {
-                return spawn_failure(member, "empty command");
+                return Ok(spawn_failure(member, "empty command"));
             };
-            let mut command = Command::new(program);
-            command.args(args);
-            command
+            Program::new(program).args(args)
         }
         ExecMode::Shell => {
             let script = req.command.first().cloned().unwrap_or_default();
@@ -254,12 +284,11 @@ fn run_one(req: &ExecRequest, member: &MemberEntry, root: &str) -> ExecResult {
             } else {
                 ("sh", "-c")
             };
-            let mut command = Command::new(program);
-            command.arg(flag).arg(script);
-            command
+            Program::new(program).arg(flag).arg(script)
         }
     };
-    command
+    let waiting = interrupt.wait_out();
+    let status = command
         .current_dir(&member.abspath)
         .env("GWZ_MEMBER_ID", &member.id)
         .env("GWZ_MEMBER_PATH", &member.path)
@@ -271,17 +300,16 @@ fn run_one(req: &ExecRequest, member: &MemberEntry, root: &str) -> ExecResult {
                 Some(gwz_core::TargetKind::Root) => "root",
                 _ => "member",
             },
-        );
-    match command.status() {
-        Ok(status) => ExecResult {
-            id: member.id.clone(),
-            path: member.path.clone(),
-            exit_code: status.code().map(i64::from),
-            signal: signal_of(&status),
-            spawn_error: None,
-        },
-        Err(error) => spawn_failure(member, &error.to_string()),
-    }
+        )
+        .hand_over(&waiting.call)?;
+    waiting.ended(status);
+    Ok(ExecResult {
+        id: member.id.clone(),
+        path: member.path.clone(),
+        exit_code: status.code().map(i64::from),
+        signal: signal_of(&status),
+        spawn_error: None,
+    })
 }
 
 fn spawn_failure(member: &MemberEntry, message: &str) -> ExecResult {
@@ -388,6 +416,7 @@ mod tests {
             ),
             true,
             "/root",
+            &Interrupt::default(),
         );
         assert_eq!(results[0].exit_code, Some(0));
         assert!(is_success(&results[0]));
@@ -404,6 +433,7 @@ mod tests {
             ),
             true,
             "/root",
+            &Interrupt::default(),
         );
         assert_eq!(
             results[0].exit_code,
@@ -423,6 +453,7 @@ mod tests {
             ),
             true,
             "/root",
+            &Interrupt::default(),
         );
         assert!(results[0].spawn_error.is_some());
         assert_eq!(results[0].exit_code, None);
@@ -440,6 +471,7 @@ mod tests {
             ),
             true,
             "/root",
+            &Interrupt::default(),
         );
         assert_eq!(results[0].exit_code, Some(1));
         assert!(!is_success(&results[0]));
@@ -475,6 +507,7 @@ mod tests {
             &request(ExecMode::Argv, &failure_command(), two(), false),
             true,
             "/root",
+            &Interrupt::default(),
         );
         assert_eq!(stopped.len(), 1, "stopped at the first failure");
         // continue_on_fail runs the rest.
@@ -482,6 +515,7 @@ mod tests {
             &request(ExecMode::Argv, &failure_command(), two(), true),
             true,
             "/root",
+            &Interrupt::default(),
         );
         assert_eq!(all.len(), 2, "continue_on_fail runs every member");
     }

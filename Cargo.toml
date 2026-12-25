@@ -40,13 +40,33 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4", features = ["derive", "wrap_help"] }
 console = "0.16"
+ctrlc = "3.5"
+gwz-connect = { path = "../gwz-crates/crates/gwz-connect", version = "0.1.0" }
 gwz-core = { path = "../gwz-core" }
 gwz-git-url = { path = "../gwz-crates/crates/gwz-git-url", version = "0.1.0" }
+gwz-process = { path = "../gwz-crates/crates/gwz-process", version = "0.1.0" }
 serde_json = "1"
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.7", features = ["process"] }
+signal-hook = { version = "0.3", default-features = false }
+
 [dev-dependencies]
+cfg-if = "1"
 git2 = "0.21"
 sha2 = "0.10"
+
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"
+rustix = { version = "1.1.7", features = ["pty", "stdio"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_Threading",
+] }
 
 # The profile that 'dist' will build with
 [profile.dist]

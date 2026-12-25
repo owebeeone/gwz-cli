@@ -17,7 +17,12 @@ fn windows_build_enables_wincng_ecdh_key_exchange() {
         .lines()
         .map(str::trim)
         .find(|line| line.starts_with("CFLAGS_x86_64_pc_windows_msvc"))
-        .unwrap_or_else(|| panic!("{} does not set CFLAGS_x86_64_pc_windows_msvc", config.display()));
+        .unwrap_or_else(|| {
+            panic!(
+                "{} does not set CFLAGS_x86_64_pc_windows_msvc",
+                config.display()
+            )
+        });
     assert!(
         setting.contains("-DLIBSSH2_ECDSA_WINCNG"),
         "CFLAGS_x86_64_pc_windows_msvc must define LIBSSH2_ECDSA_WINCNG: {setting}"

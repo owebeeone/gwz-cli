@@ -1,8 +1,11 @@
 use super::open_merge_gate::open_merge_gate_request;
 use crate::*;
 
-pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliResponse, CliError> {
-    let backend = gwz_core::git::Git2Backend::new();
+pub(crate) fn execute_invocation(
+    invocation: &CliInvocation,
+    interrupt: &crate::interrupt::Interrupt,
+) -> Result<CliResponse, CliError> {
+    let backend = interrupt.backend();
     let services = backend.operation_services();
     let operation_id = new_operation_id();
     let start = invocation.start_dir.as_path();
@@ -216,6 +219,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
             *continue_on_fail,
             *no_banner,
             operation_id,
+            interrupt,
         ),
         CliRequest::Snapshot(request) => {
             gwz_core::workspace_ops::handle_snapshot(&backend, start, request.clone(), operation_id)

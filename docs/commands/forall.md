@@ -91,5 +91,8 @@ Each child process receives:
   stderr before each member command.
 - The command stops on the first failing member unless global `--partial` is
   supplied.
+- Ctrl-C goes to the running command, and `gwz` waits for that command to end.
+  It then starts no other one, with `--partial` too, and ends as interrupted. A
+  second Ctrl-C ends `gwz` without waiting.
 - `--json` and `--jsonl` are rejected for `forall`; child output is not wrapped
   in machine records.

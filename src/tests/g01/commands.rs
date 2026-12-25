@@ -500,7 +500,7 @@ pub(crate) fn can_call_core_status_in_process() {
     )
     .unwrap();
 
-    let response = execute_invocation(&invocation).unwrap();
+    let response = execute_invocation(&invocation, &Default::default()).unwrap();
 
     assert_eq!(
         response.envelope.meta.aggregate_status,
