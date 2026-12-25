@@ -10,6 +10,7 @@
 use std::env;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use gwz_ssh::{Settings, Ssh};
 
@@ -21,9 +22,12 @@ fn main() {
         std::process::exit(2);
     };
     let agent = set("SSH_AUTH_SOCK").map(PathBuf::from).or_else(service);
+    // The default of `--ssh-timeout`, which this program does not hand on yet.
+    let limit = gwz_core::git::DEFAULT_SERVER_TIMEOUT_MS.unsigned_abs();
     gwz::run(Some(Arc::new(Ssh::new(Settings {
-        known_hosts: home.join(".ssh").join("known_hosts"),
+        home,
         agent,
+        connect_limit: Some(Duration::from_millis(limit.into())),
     }))));
 }
 
