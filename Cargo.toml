@@ -55,6 +55,8 @@ signal-hook = { version = "0.3", default-features = false }
 cfg-if = "1"
 gwz-connect-testkit = { path = "../gwz-crates/crates/gwz-connect-testkit" }
 git2 = { package = "gwz-git2", path = "../git2-rs", version = "=0.21.0" }
+# For `examples/gwz_over_ssh.rs` alone. `gwz` itself does not link it.
+gwz-ssh = { path = "../gwz-crates/crates/gwz-ssh" }
 sha2 = "0.10"
 
 [target.'cfg(unix)'.dev-dependencies]
