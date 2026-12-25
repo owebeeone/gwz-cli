@@ -59,6 +59,9 @@ gwz materialize --lock
 - A second working copy of a workspace on the same machine is a different
   command: [`gwz local clone`](local.md). `gwz clone` takes a URL and nothing
   else.
+- After Ctrl-C the finished members stay. Delete the directory of each member that
+  was still being cloned, then run `gwz materialize` in the new workspace. See
+  [Ctrl-C while working with remotes](../MachineOutput.md#ctrl-c-while-working-with-remotes).
 
 ## Private members
 

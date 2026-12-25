@@ -11,13 +11,15 @@ use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use serde_json::Value;
 
+#[path = "network_failures/sign_in.rs"]
+mod sign_in;
 // The crate's temp-dir helper, shared with the unit tests.
 #[path = "../src/tests/temp_dir.rs"]
 mod temp_dir;
@@ -137,6 +139,137 @@ fn an_http_answer_says_why() {
     workspace.every_command_reports(&nonsense.url("http"), PATIENT, "RemoteProtocolError");
 }
 
+/// What the helpers below write that nobody may see.
+const SECRET: &str = "NOT-A-SECRET";
+
+/// A server that asks for a password, and refuses every one it gets.
+fn asking(mut stream: TcpStream) {
+    read_request(&mut stream);
+    let _ = stream.write_all(
+        b"HTTP/1.1 401 Fixture\r\nWWW-Authenticate: Basic realm=\"fixture\"\r\n\
+          Content-Length: 0\r\nConnection: close\r\n\r\n",
+    );
+}
+
+#[test]
+fn a_sign_in_without_an_answer_from_a_helper_says_why() {
+    let workspace = Workspace::new();
+    let server = Server::new(asking);
+    let fails = format!("!echo {SECRET} >&2; echo password={SECRET}; exit 3 #");
+    let answers = format!("!echo username=u; echo password={SECRET} #");
+    for (helper, text) in [
+        ("", "no Git credential helper is configured"),
+        ("!true #", "the Git credential helpers gave no user name"),
+        (fails.as_str(), "helper echo failed (exit code 3)"),
+        ("no-such-helper", "helper no-such-helper failed"),
+        (&answers, "the server refused the credential from the Git"),
+    ] {
+        workspace.set_helper(helper);
+        let url = server.url("http");
+        for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused") {
+            assert!(answer.contains(text), "{text}: {answer}");
+            assert!(!answer.contains(SECRET), "{answer}");
+        }
+    }
+}
+
+/// Windows then offers the sign-in of its own session, but only once. WinHTTP
+/// takes two requests for that.
+#[test]
+fn a_server_that_also_offers_negotiate_gets_no_refused_sign_in_again() {
+    let workspace = Workspace::new();
+    workspace.set_helper("!exit 3 #");
+    let count = Arc::new(Mutex::new(0));
+    let counted = Arc::clone(&count);
+    let server = Server::new(move |mut stream| {
+        read_request(&mut stream);
+        *counted.lock().unwrap() += 1;
+        let _ = stream.write_all(
+            b"HTTP/1.1 401 Fixture\r\nWWW-Authenticate: Negotiate\r\n\
+              WWW-Authenticate: Basic realm=\"fixture\"\r\n\
+              Content-Length: 0\r\nConnection: close\r\n\r\n",
+        );
+    });
+    let member = workspace.member();
+    let url = server.url("http");
+    workspace.git(&member, &["remote", "set-url", "origin", &url]);
+    let fetch = ["--json", "fetch", "--target", "repos/app"];
+    let output = workspace.gwz().args(fetch).output().unwrap();
+    let answer = String::from_utf8_lossy(&output.stdout);
+    assert_eq!(
+        codes(&output),
+        BTreeSet::from(["SignInRefused".to_owned()]),
+        "{answer}"
+    );
+    assert!(answer.contains("the Git credential helper"), "{answer}");
+    let requests = *count.lock().unwrap();
+    println!("negotiate: {requests} requests");
+    assert!(requests <= if cfg!(windows) { 3 } else { 1 }, "{requests}");
+}
+
+/// The helper is asked once for a connection, only when the server has asked,
+/// and with the address in parts. What it adds after the password is no part of it.
+#[test]
+fn a_helper_signs_in_to_a_server_at_an_ip_address() {
+    let workspace = Workspace::new();
+    let asked = workspace.path("asked").replace('\\', "/");
+    workspace.set_helper(&format!(
+        "!cat >>'{asked}'; printf 'username=u\\r\\npassword=p w\\r\\n' #"
+    ));
+    let bare = workspace.path("app.git");
+    let requests = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&requests);
+    let server = Server::new(move |mut stream| {
+        let request = read_request(&mut stream);
+        let signed_in = request.contains("Authorization: Basic dTpwIHc=\r\n");
+        seen.lock().unwrap().push(signed_in);
+        if signed_in {
+            advertise(&mut stream, &bare);
+        } else {
+            let _ = stream.write_all(
+                b"HTTP/1.1 401 Fixture\r\nWWW-Authenticate: Basic realm=\"fixture\"\r\n\
+                  Content-Length: 0\r\nConnection: close\r\n\r\n",
+            );
+        }
+    });
+    let member = workspace.member();
+    let url = server.url("http");
+    workspace.git(&member, &["remote", "set-url", "origin", &url]);
+    let target = ["--target", "repos/app"];
+    workspace.succeeds(&[&target[..], &["tag", "--list", "--remote", "origin"]].concat());
+    let requests = requests.lock().unwrap();
+    assert!(!requests.is_empty());
+    let mut connections = requests.chunks(2);
+    assert!(
+        connections.all(|pair| pair == [false, true]),
+        "{requests:?}"
+    );
+    let asked = fs::read_to_string(asked).unwrap();
+    let mut lines: Vec<&str> = asked.lines().filter(|line| !line.is_empty()).collect();
+    lines.retain(|line| !line.starts_with("capability[]=") && !line.starts_with("wwwauth[]="));
+    let host = format!("host={}", server.address);
+    let once = ["protocol=http", &host];
+    assert_eq!(lines, once.repeat(requests.len() / 2), "{asked}");
+}
+
+/// Answers a request with the refs of the bare repository `bare`.
+fn advertise(stream: &mut TcpStream, bare: &str) {
+    let refs = Command::new("git")
+        .args(["upload-pack", "--stateless-rpc", "--advertise-refs", bare])
+        .output()
+        .unwrap()
+        .stdout;
+    let service = b"001e# service=git-upload-pack\n0000";
+    let _ = write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\
+         Content-Type: application/x-git-upload-pack-advertisement\r\n\r\n",
+        service.len() + refs.len()
+    );
+    let _ = stream.write_all(service);
+    let _ = stream.write_all(&refs);
+}
+
 /// A server that lists its refs and refuses all else: the push or the fetch
 /// itself fails, after the reads before it succeeded.
 #[test]
@@ -164,20 +297,7 @@ fn a_server_that_only_lists_its_refs_says_why_it_refused_the_rest() {
                     );
                     return;
                 }
-                let refs = Command::new("git")
-                    .args(["upload-pack", "--stateless-rpc", "--advertise-refs", &bare])
-                    .output()
-                    .unwrap()
-                    .stdout;
-                let service = b"001e# service=git-upload-pack\n0000";
-                let _ = write!(
-                    stream,
-                    "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\
-                     Content-Type: application/x-git-upload-pack-advertisement\r\n\r\n",
-                    service.len() + refs.len()
-                );
-                let _ = stream.write_all(service);
-                let _ = stream.write_all(&refs);
+                advertise(&mut stream, &bare);
             });
             workspace.push_reports(&repository, target, &server.url("http"), code);
             let fetch = [
@@ -274,6 +394,7 @@ impl Workspace {
         self.every_command_with(url, timeout, &[], &[], code);
     }
 
+    /// Gives back the answers.
     fn every_command_with(
         &self,
         url: &str,
@@ -281,7 +402,8 @@ impl Workspace {
         options: &[&str],
         environment: &[(&str, &Path)],
         code: &str,
-    ) {
+    ) -> Vec<String> {
+        let mut answers = Vec::new();
         for repository in [self.root.clone(), self.member()] {
             self.git(&repository, &["remote", "set-url", "origin", url]);
         }
@@ -312,7 +434,17 @@ impl Workspace {
                 "{url} {command:?}\n{}",
                 String::from_utf8_lossy(&output.stdout)
             );
+            let [stdout, stderr] =
+                [&output.stdout, &output.stderr].map(|text| String::from_utf8_lossy(text));
+            answers.push(format!("{command:?}\n{stdout}\n{stderr}"));
         }
+        answers
+    }
+
+    /// Makes `helper` the only credential helper, or none if it is empty.
+    fn set_helper(&self, helper: &str) {
+        let set = ["config", "--global", "credential.helper", helper];
+        self.git(self.temp.path(), &set);
     }
 
     fn commit(&self, repository: &Path) {

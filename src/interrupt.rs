@@ -3,8 +3,13 @@
 //! | While this runs | Ctrl-C |
 //! |---|---|
 //! | `git commit`, `git tag`, `git worktree add` | ends it; `gwz` reports what it has done, then ends |
+//! | libgit2, at work with any remote | ends `gwz` at once, and any helper with it: nothing else can stop libgit2 |
+//! | another part of `fetch`, `pull`, `clone`, `push`, `tag`, `materialize`, `repo clone`, `init` with sources | ends a credential helper; no other repository is started; `gwz` records and reports what it has done, then ends |
 //! | a pager, a `gwz forall` command | is the program's to act on; `gwz` waits for it, then ends |
 //! | anything else | ends `gwz` at once, and any quiet program with it |
+//!
+//! The manifest, the lock and their marker are never written while libgit2 works
+//! with a remote, so in those commands a first Ctrl-C does not cut that short.
 //!
 //! A second Ctrl-C ends `gwz` at once, except in the second (`GRACE` in
 //! `gwz-process`) that an ended `git commit` gets with its hooks: they still have
@@ -62,9 +67,19 @@ impl Interrupt {
         interrupt
     }
 
-    /// A backend whose programs this Ctrl-C ends.
+    /// A backend whose programs this Ctrl-C ends, and `gwz` itself if libgit2 is
+    /// at work with a remote.
     pub(crate) fn backend(&self) -> Git2Backend {
-        Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone())
+        let [received, come] = [(); 2].map(|()| Arc::clone(&self.received));
+        Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone()).ending_process_with(
+            move || platform::end(!received.load(Ordering::SeqCst)),
+            move || come.load(Ordering::SeqCst),
+        )
+    }
+
+    /// For the calls to remotes that this Ctrl-C ends.
+    pub(crate) fn call(&self) -> CallContext {
+        CallContext::new(self.cancel.clone(), None)
     }
 
     pub(crate) fn cancel(&self) -> &Cancel {
@@ -76,16 +91,18 @@ impl Interrupt {
     pub(crate) fn wait_out(&self) -> Waiting {
         Waiting {
             _guard: self.cancel.on_cancel(|| {}),
-            call: CallContext::new(self.cancel.clone(), None),
+            call: self.call(),
             received: Arc::clone(&self.received),
         }
     }
 
-    /// Ends the process: with `code`, or after a Ctrl-C as one that died of it.
+    /// Ends the process: with `code`, or after a Ctrl-C as one that died of it,
+    /// also when the handler has not run yet.
     pub(crate) fn exit(&self, code: i32) -> ! {
-        if self.cancel.is_cancelled() {
+        let received = self.received.load(Ordering::SeqCst);
+        if received || self.cancel.is_cancelled() {
             let _ = std::io::stdout().flush();
-            platform::end(!self.received.load(Ordering::SeqCst));
+            platform::end(!received);
         }
         std::process::exit(code)
     }
@@ -131,8 +148,10 @@ mod platform {
         let _ = flag::register(SIGINT, Arc::clone(received));
     }
 
-    /// The first one may have reached only the program with the terminal.
-    pub(super) fn is_second(cancel: &Cancel, _received: &AtomicBool) -> bool {
+    /// The first one may have reached only the program with the terminal. `ctrlc`
+    /// can get here before the signal is noted.
+    pub(super) fn is_second(cancel: &Cancel, received: &AtomicBool) -> bool {
+        received.store(true, Ordering::SeqCst);
         cancel.is_cancelled()
     }
 
@@ -174,5 +193,33 @@ mod platform {
     /// Everything on a console gets its Ctrl-C, the shell included.
     pub(super) fn end(_tell_group: bool) -> ! {
         std::process::exit(130)
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
+    use std::process::Command;
+
+    use super::*;
+
+    /// The signal is noted at once, and the handler, which cancels, runs later. The
+    /// test runs itself again as the program that ends.
+    #[test]
+    fn a_signal_whose_handler_has_not_run_yet_still_ends_the_process_as_interrupted() {
+        const VARIABLE: &str = "GWZ_TEST_EXIT_AFTER_SIGNAL";
+        if std::env::var_os(VARIABLE).is_some() {
+            let interrupt = Interrupt::default();
+            interrupt.received.store(true, Ordering::SeqCst);
+            interrupt.exit(1);
+        }
+        let name = std::thread::current().name().unwrap().to_owned();
+        let status = Command::new(std::env::current_exe().unwrap())
+            .args([&name, "--exact"])
+            .env(VARIABLE, "1")
+            .process_group(0)
+            .status()
+            .unwrap();
+        assert_eq!(status.signal(), Some(signal_hook::consts::SIGINT));
     }
 }

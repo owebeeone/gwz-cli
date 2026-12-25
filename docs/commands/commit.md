@@ -54,7 +54,7 @@ it says that the workspace lock was not updated, run `gwz capture`: it records
 the new commits in `gwz.conf` and stages the change for the next root commit.
 Running the same `gwz commit` again commits the rest and updates the lock too.
 
-A Ctrl-C at another moment ends `gwz` at once, without that report. If it came
+A Ctrl-C at another moment of a commit ends `gwz` at once, without that report. If it came
 while the lock was written, `gwz capture` can then refuse with "hand edits
 detected"; `gwz init --update --force` repairs that. See
 [Exit Codes](../MachineOutput.md#exit-codes) for the exit status.

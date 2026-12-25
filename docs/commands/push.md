@@ -78,6 +78,10 @@ gwz push --check-remotes
 - Use `gwz tag --push` for tag push workflows.
 - Network behavior is controlled by global options such as `--jobs`,
   `--max-per-host`, `--progress-interval`, and `--ssh-timeout`.
+- Ctrl-C while a repository is being pushed ends `gwz` at once, without a report. What
+  was pushed stays, and the push in progress may or may not have arrived. Running
+  the same `gwz push` again does the rest. See
+  [Ctrl-C while working with remotes](../MachineOutput.md#ctrl-c-while-working-with-remotes).
 
 ## Publication and authentication
 

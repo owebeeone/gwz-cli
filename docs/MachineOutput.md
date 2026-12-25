@@ -876,6 +876,35 @@ Argument parsing and top-level CLI construction errors also exit non-zero.
 
 After Ctrl-C, `gwz` ends as an interrupted program does: on Unix it dies of
 SIGINT, which a shell shows as `130`, and on Windows it exits `130`. If the
-Ctrl-C ended a `git commit` or `git tag` that `gwz` ran, there is still one
-whole answer first, with the error code `Cancelled` (`cancelled`, 79). At any
-other moment `gwz` can end without an answer.
+Ctrl-C ended a `git commit` or `git tag` that `gwz` ran, there is still one whole
+answer first, with the error code `Cancelled` (`cancelled`, 79) for what was not
+done. At any other moment, or after a second Ctrl-C, `gwz` can end without an
+answer.
+
+### Ctrl-C while working with remotes
+
+This is for `clone`, `fetch`, `init`, `materialize`, `pull`, `push`, `repo clone`
+and `tag`.
+
+While any repository is being listed, fetched, cloned or pushed, Ctrl-C ends `gwz`
+at once, without an answer. **Repositories finished before that keep their result,
+but the workspace lock may not have them yet.** A clone that was in progress is left
+half done. To repair that:
+
+| Command | After such a Ctrl-C |
+| --- | --- |
+| `fetch`, `tag` | Run it again. |
+| `pull` | No repository was updated. Run it again. |
+| `push` | Some repositories may have been pushed. Run it again. |
+| `materialize` | Delete the directory of each half-done clone, then run the same command again. It gets the rest. If that command writes the lock, as `materialize --snapshot` does and a plain one does not, the lock then has all of them. |
+| `clone` | Delete the directory of each half-done member in the new workspace and run `gwz materialize` there. If there is no `gwz.conf` in it yet, delete the new workspace and clone again. |
+| `init`, `repo clone` | Nothing was recorded. Delete the directories it made and run it again. |
+
+A half-done clone has a `.git` and usually no files, and `materialize` says "object
+not found" for it. `gwz status` shows where the repositories and the lock differ. If
+Git then complains about a file `*.lock`, delete that when no Git program works there.
+
+While `gwz` works between repositories, or waits only for a credential helper,
+Ctrl-C ends the helper and starts no other repository. `gwz` records and reports
+what is finished, and gives the rest the code `Cancelled`. It does not cut the
+writing of the manifest and the lock short. A second Ctrl-C ends `gwz` at once.

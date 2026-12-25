@@ -94,3 +94,7 @@ gwz materialize --tag v0.9.0
 - Ensure the workspace root is committed before creating a tag that should
   include root metadata.
 - Use `--dry-run` to inspect planned effects before mutating tags.
+- Ctrl-C keeps the tags already made, pushed or fetched. While `gwz` works with a
+  remote it ends at once; otherwise the error names their repositories. Run the
+  same command again for the rest. See
+  [Ctrl-C while working with remotes](../MachineOutput.md#ctrl-c-while-working-with-remotes).

@@ -3,6 +3,7 @@
 //! What `gwz` starts here (a hook, a signer, a `forall` command, a pager) is this
 //! test program again, running the test `part`.
 
+mod pull;
 #[path = "../../src/tests/temp_dir.rs"]
 mod temp_dir;
 cfg_if::cfg_if! {
@@ -16,8 +17,8 @@ cfg_if::cfg_if! {
 }
 
 use std::fs::{self, File, TryLockError};
-use std::io::Read;
-use std::net::TcpListener;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, exit};
 use std::thread::sleep;
@@ -30,8 +31,6 @@ use temp_dir::TempDir;
 const LONG: Duration = Duration::from_secs(40);
 
 const PART: &str = "GWZ_TEST_PART";
-/// Willing to wait for ten minutes.
-const FETCH: [&str; 3] = ["--ssh-timeout", "600", "fetch"];
 const MEMBERS: [&str; 2] = ["repos/a", "repos/b"];
 
 /// How a program ended.
@@ -47,7 +46,8 @@ enum End {
 ///
 /// - `hold` leaves Ctrl-C alone;
 /// - `tidy` takes a moment over it, writes `part.tidied` and succeeds;
-/// - `deaf` writes `part.told` and goes on.
+/// - `deaf` writes `part.told` and goes on;
+/// - `stuck` does too, and a Unix can end it only by killing it.
 #[test]
 fn part() {
     let Ok(part) = std::env::var(PART) else {
@@ -56,15 +56,23 @@ fn part() {
     let held = File::create("part").unwrap();
     held.lock().unwrap();
     if part != "hold" {
+        let tidy = part == "tidy";
         let handler = move || {
             fs::write("part.told", "").unwrap();
-            if part == "tidy" {
+            if tidy {
                 sleep(Duration::from_millis(300));
                 fs::write("part.tidied", "").unwrap();
                 exit(0);
             }
         };
         ctrlc::set_handler(handler).unwrap();
+    }
+    cfg_if::cfg_if! {
+        if #[cfg(unix)] {
+            if part == "stuck" {
+                unix::ignore_requests_to_end();
+            }
+        }
     }
     fs::write("part.ready", "").unwrap();
     let end = Instant::now() + 2 * LONG;
@@ -138,16 +146,80 @@ fn ctrl_c_ends_a_signer_and_nothing_is_committed_or_tagged() {
     }
 }
 
-/// libgit2 cannot be interrupted.
+/// Nothing can stop libgit2 while it waits, so there is no report. With a helper
+/// `gwz` can stop itself, and there is one. The finished member stays, and one
+/// command does the rest.
 #[test]
-fn ctrl_c_while_gwz_talks_to_a_silent_server_ends_it_at_once() {
-    let workspace = Workspace::new("silent");
-    let server = workspace.silent_server();
-    let mut session = Session::start(workspace.gwz("").args(FETCH), None);
-    let connection = wait_for_request(&server);
-    session.press_ctrl_c();
-    assert_eq!(session.end(), End::Interrupted, "{}", session.screen());
-    drop(connection);
+fn ctrl_c_in_a_materialize_or_a_clone_keeps_the_finished_member() {
+    for (clone, helper) in [(false, false), (false, true), (true, false), (true, true)] {
+        let workspace = Workspace::new("materialize");
+        workspace.git(".", &["commit", "-qam", "second", "--allow-empty"]);
+        let place = if clone { "../copy" } else { "." };
+        let source = workspace.source("ws");
+        let mut command = vec!["--jobs", "1"];
+        if clone {
+            command.extend(["clone", &source, place]);
+        } else {
+            for member in MEMBERS {
+                fs::remove_dir_all(workspace.path(member)).unwrap();
+            }
+            command.push("materialize");
+        }
+        let lock = workspace.lock();
+        let answer = if helper {
+            workspace.stick_helper(|name| workspace.source(name));
+            let running = Running::start(&workspace, &command);
+            workspace.wait_for("../home/part.ready");
+            running.stopped("materialize_helper")
+        } else {
+            let server = workspace.silent_server(&["b"]);
+            let running = Running::start(&workspace, &command);
+            let _connection = wait_for_request(&server);
+            running.stopped("materialize_silent")
+        };
+        assert_eq!(answer.is_some(), helper, "{answer:?}");
+        if let Some(answer) = answer {
+            workspace.assert_gone("../home");
+            assert_eq!(answer["members"][0]["status"], "Ok", "{answer}");
+            let error = &answer["members"][1]["error"];
+            assert_eq!(error["code"], "Cancelled", "{answer}");
+        }
+        let place = workspace.path(place);
+        let read = |file: &str| fs::read_to_string(place.join(file)).unwrap();
+        assert_eq!(read("repos/a/file"), "1\n");
+        assert_eq!(read("gwz.conf/gwz.lock.yml"), lock);
+
+        workspace.server_answers();
+        if !helper {
+            fs::remove_dir_all(place.join("repos/b")).unwrap();
+        }
+        output(workspace.gwz("").current_dir(&place).arg("materialize"));
+        assert_eq!(read("repos/b/file"), "1\n");
+    }
+}
+
+#[test]
+fn ctrl_c_while_libgit2_waits_in_a_fetch_a_push_or_a_tag_ends_gwz_at_once() {
+    for command in [
+        &["fetch"][..],
+        &["push"],
+        &["tag", "--fetch", "--remote", "origin"],
+    ] {
+        let workspace = Workspace::new(command[0]);
+        for member in MEMBERS {
+            workspace.git(member, &["commit", "-qm", "second"]);
+        }
+        let (before, lock) = (workspace.heads(), workspace.lock());
+        let server = workspace.silent_server(&["b"]);
+        let members = ["--target", "repos/a", "--target", "repos/b"];
+        let running = Running::start(&workspace, &[&members, command].concat());
+        let _connection = wait_for_request(&server);
+        assert_eq!(running.stopped(command[0]), None);
+        assert_eq!((workspace.heads(), workspace.lock()), (before, lock));
+        workspace.server_answers();
+        // It takes the lock of the workspace, so that is free.
+        workspace.succeeds(&["capture"]);
+    }
 }
 
 #[test]
@@ -238,6 +310,16 @@ fn eventually(what: &str, mut holds: impl FnMut() -> bool) {
     }
 }
 
+/// Reads a request that has no body.
+fn read_head(stream: &TcpStream) {
+    stream.set_read_timeout(Some(LONG)).unwrap();
+    for line in BufReader::new(stream).lines() {
+        if line.is_ok_and(|line| line.is_empty()) {
+            break;
+        }
+    }
+}
+
 /// The connection on which `gwz` has asked for something.
 fn wait_for_request(server: &TcpListener) -> impl Sized + use<> {
     server.set_nonblocking(true).unwrap();
@@ -253,15 +335,23 @@ fn wait_for_request(server: &TcpListener) -> impl Sized + use<> {
     connection
 }
 
-/// A workspace whose two members and root each have something to commit.
+/// A workspace whose members and root each have something to commit.
 struct Workspace {
     temp: TempDir,
+    /// Of the members, each with a source of this name.
+    names: &'static [&'static str],
 }
 
 impl Workspace {
+    /// One with the two [`MEMBERS`].
     fn new(name: &str) -> Self {
+        Self::with(name, &["a", "b"])
+    }
+
+    fn with(name: &str, names: &'static [&'static str]) -> Self {
         let workspace = Self {
             temp: TempDir::new(name),
+            names,
         };
         workspace.build();
         workspace
@@ -274,8 +364,7 @@ impl Workspace {
                       [init]\ndefaultBranch = main\n[core]\nautocrlf = false\n";
         fs::write(temp.join("home/.gitconfig"), config).unwrap();
         fs::create_dir(temp.join("ws")).unwrap();
-        let mut sources = Vec::new();
-        for name in ["a", "b"] {
+        for name in self.names {
             let source = temp.join(name);
             fs::create_dir(&source).unwrap();
             let folder = format!("../{name}");
@@ -283,14 +372,34 @@ impl Workspace {
             fs::write(source.join("file"), "1\n").unwrap();
             self.git(&folder, &["add", "file"]);
             self.git(&folder, &["commit", "-qm", "first"]);
-            sources.push(source.to_str().unwrap().to_owned());
         }
-        self.succeeds(&["init", "--path", "repos", &sources[0], &sources[1]]);
+        self.server_answers();
+        let mut init = self.gwz("");
+        init.args(["init", "--path", "repos"]);
+        output(init.args(self.names.iter().map(|name| self.source(name))));
+        // For the manifest to name the sources by an address that can be moved.
+        let manifest = self.path("gwz.conf/gwz.yml");
+        let mut text = fs::read_to_string(&manifest).unwrap();
+        for name in self.names {
+            let url = format!("http://source.invalid/{name}");
+            self.git(
+                &format!("repos/{name}"),
+                &["remote", "set-url", "origin", &url],
+            );
+            // As the manifest writes it: on Windows with backslashes.
+            let source = self.temp.path().join(name);
+            let source = source.to_str().unwrap();
+            assert!(text.contains(source), "{text}");
+            text = text.replace(source, &url);
+        }
+        fs::write(manifest, text).unwrap();
+        self.succeeds(&["init", "--update", "--force"]);
         self.git(".", &["add", "-A"]);
         self.git(".", &["commit", "-qm", "first"]);
-        for member in MEMBERS {
-            fs::write(self.path(member).join("file"), "2\n").unwrap();
-            self.git(member, &["add", "file"]);
+        for name in self.names {
+            let member = format!("repos/{name}");
+            fs::write(self.path(&member).join("file"), "2\n").unwrap();
+            self.git(&member, &["add", "file"]);
         }
     }
 
@@ -333,8 +442,13 @@ impl Workspace {
         output(git.current_dir(self.path(repository)).args(args))
     }
 
-    fn heads(&self) -> [String; 3] {
-        [MEMBERS[0], MEMBERS[1], "."].map(|repository| self.git(repository, &["rev-parse", "HEAD"]))
+    /// Those of the members, then that of the root.
+    fn heads(&self) -> Vec<String> {
+        let members = self.names.iter().map(|name| format!("repos/{name}"));
+        members
+            .chain([".".to_owned()])
+            .map(|repository| self.git(&repository, &["rev-parse", "HEAD"]))
+            .collect()
     }
 
     fn lock(&self) -> String {
@@ -356,14 +470,68 @@ impl Workspace {
         }
     }
 
-    /// The remote of every repository from now on.
-    fn silent_server(&self) -> TcpListener {
+    /// The server of `b` asks for a password, and the only helper does `part`,
+    /// in the home folder, and never answers. The others are at `place`.
+    fn stick_helper(&self, place: impl Fn(&str) -> String) {
         let server = TcpListener::bind("127.0.0.1:0").unwrap();
-        let url = format!("http://{}/r.git", server.local_addr().unwrap());
-        for member in MEMBERS {
-            self.git(member, &["remote", "set-url", "origin", &url]);
+        let address = server.local_addr().unwrap();
+        self.sources_are_at(|name| match name {
+            "b" => format!("http://{address}/{name}"),
+            name => place(name),
+        });
+        std::thread::spawn(move || {
+            for mut stream in server.incoming().flatten() {
+                read_head(&stream);
+                let _ = stream.write_all(
+                    b"HTTP/1.1 401 Fixture\r\nWWW-Authenticate: Basic realm=\"fixture\"\r\n\
+                      Content-Length: 0\r\nConnection: close\r\n\r\n",
+                );
+            }
+        });
+        let folder = self.path("../home");
+        let folder = folder.to_str().unwrap().replace('\\', "/");
+        let [me, part, exact, shown] = part_command();
+        let helper = format!("!cd '{folder}' && '{me}' {part} {exact} {shown}");
+        self.git(".", &["config", "--global", "credential.helper", &helper]);
+    }
+
+    /// Where the sources of the members are served from now on.
+    fn sources_are_at(&self, place: impl Fn(&str) -> String) {
+        let file = self.temp.path().join("home/.gitconfig");
+        let text = fs::read_to_string(&file).unwrap();
+        let mut text = text.split("[url").next().unwrap().to_owned();
+        for name in self.names {
+            let place = place(name);
+            text += &format!("[url \"{place}\"]\ninsteadOf = http://source.invalid/{name}\n");
         }
+        fs::write(file, text).unwrap();
+    }
+
+    /// A server that never answers, for the sources with these names.
+    fn silent_server(&self, silent: &[&str]) -> TcpListener {
+        self.silent_server_over("http", silent)
+    }
+
+    fn silent_server_over(&self, scheme: &str, silent: &[&str]) -> TcpListener {
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = server.local_addr().unwrap();
+        self.sources_are_at(|name| {
+            if silent.contains(&name) {
+                format!("{scheme}://{address}/{name}")
+            } else {
+                self.source(name)
+            }
+        });
         server
+    }
+
+    fn server_answers(&self) {
+        self.sources_are_at(|name| self.source(name));
+    }
+
+    fn source(&self, name: &str) -> String {
+        let source = self.temp.path().join(name);
+        source.to_str().unwrap().replace('\\', "/")
     }
 
     fn wait_for(&self, file: &str) {
@@ -397,9 +565,37 @@ impl Workspace {
 
 impl Drop for Workspace {
     fn drop(&mut self) {
-        for folder in [MEMBERS[0], MEMBERS[1], ""] {
+        for folder in [MEMBERS[0], MEMBERS[1], "", "../home"] {
             let _ = fs::write(self.path(folder).join("part.stop"), "");
         }
+    }
+}
+
+/// A `gwz` that works with remotes, and where its answer goes.
+struct Running {
+    session: Session,
+    answer: PathBuf,
+}
+
+impl Running {
+    fn start(workspace: &Workspace, command: &[&str]) -> Self {
+        let answer = workspace.temp.path().join("answer");
+        let mut gwz = workspace.gwz("stuck");
+        gwz.args(["--json", "--ssh-timeout", "600"]).args(command);
+        let session = Session::start(&gwz, Some(&answer));
+        Self { session, answer }
+    }
+
+    /// Presses Ctrl-C and gives back the answer, if there is one, once `gwz` has
+    /// ended of it.
+    fn stopped(mut self, what: &str) -> Option<Value> {
+        self.session.press_ctrl_c();
+        let pressed = Instant::now();
+        let end = self.session.end();
+        assert_eq!(end, End::Interrupted, "{}", self.session.screen());
+        println!("{what}: ended after {:?}", pressed.elapsed());
+        let answer = fs::read_to_string(&self.answer).unwrap();
+        (!answer.is_empty()).then(|| serde_json::from_str(&answer).expect("one whole answer"))
     }
 }
 

@@ -151,6 +151,12 @@ the configured identity) is checked before any repository is contacted, as
 `pull` and `push` do. An unusable key stops the whole request with
 `PermissionDenied`, and no remote-tracking ref moves.
 
+## Ctrl-C
+
+What was fetched stays. While a repository is being fetched, Ctrl-C ends `gwz` at
+once, without a report; run the command again. See
+[Ctrl-C while working with remotes](../MachineOutput.md#ctrl-c-while-working-with-remotes).
+
 ## See also
 
 - [`gwz pull`](pull.md) — integrate what a fetch showed you.

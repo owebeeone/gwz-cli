@@ -8,15 +8,33 @@ use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::PathBuf;
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
 use rustix::io::{FdFlags, fcntl_setfd};
-use rustix::process::{ioctl_tiocsctty, setsid};
+use rustix::process::{Pid, Signal, ioctl_tiocsctty, kill_process, setsid};
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
 
 use super::*;
+
+/// Leaves this program deaf to a terminal that goes and to a plain `kill`.
+pub fn ignore_requests_to_end() {
+    for signal in [libc::SIGHUP, libc::SIGTERM] {
+        // SAFETY: a plain system call.
+        unsafe { libc::signal(signal, libc::SIG_IGN) };
+    }
+}
+
+/// A script's background job ignores these, and so would all it starts, these
+/// tests included.
+fn hear_ctrl_c() -> std::io::Result<()> {
+    for signal in [libc::SIGINT, libc::SIGQUIT] {
+        // SAFETY: a plain system call.
+        unsafe { libc::signal(signal, libc::SIG_DFL) };
+    }
+    Ok(())
+}
 
 /// A program that leads a session of its own on a new terminal.
 pub struct Session {
@@ -61,11 +79,7 @@ impl Session {
         // SAFETY: all are plain system calls.
         unsafe {
             program.pre_exec(|| {
-                // A script's background job ignores these, and so would all it
-                // starts, these tests included.
-                for signal in [libc::SIGINT, libc::SIGQUIT] {
-                    libc::signal(signal, libc::SIG_DFL);
-                }
+                hear_ctrl_c()?;
                 setsid()?;
                 Ok(ioctl_tiocsctty(rustix::stdio::stdin())?)
             });
@@ -126,17 +140,18 @@ impl Drop for Session {
 fn one_ctrl_c_ends_a_shell_script_that_runs_gwz_in_a_loop() {
     let workspace = Workspace::new("loop");
     workspace.stick_hook("repos/b");
-    let [fetch, forall] = [FETCH.join(" "), format!("forall -- {}", part_line())];
+    let fetch = "--ssh-timeout 600 fetch";
+    let forall = format!("forall -- {}", part_line());
     for shell in ["sh", "bash", "zsh"] {
         if Command::new(shell).args(["-c", ":"]).status().is_err() {
             continue;
         }
         for (command, part) in [
             ("commit -m work", "hold"),
-            (fetch.as_str(), ""),
+            (fetch, ""),
             (forall.as_str(), "tidy"),
         ] {
-            let server = workspace.silent_server();
+            let server = workspace.silent_server(&["a", "b"]);
             let rounds = workspace.temp.path().join("rounds");
             let script = format!(
                 "for round in 1 2 3; do echo $round >>'{0}'; '{1}' {command}; done; echo on >>'{0}'",
@@ -258,6 +273,73 @@ fn with_ctrl_c_ignored_a_hook_may_ask_unless_gwz_is_in_the_background() {
     shown(&session, "sure?");
     session.type_in("yes\n");
     assert_eq!(session.end(), End::Code(0), "{}", session.screen());
+}
+
+/// The first Ctrl-C asks the helper to end, which does not listen.
+#[test]
+fn a_credential_helper_that_ignores_requests_to_end_dies_with_gwz() {
+    for kill in [false, true] {
+        let workspace = Workspace::new("helper-deaf");
+        workspace.stick_helper(|name| workspace.source(name));
+        let mut running = Running::start(&workspace, &["fetch"]);
+        workspace.wait_for("../home/part.ready");
+        running.session.press_ctrl_c();
+        // Longer than the request takes, and shorter than the helper is given.
+        sleep(Duration::from_millis(300));
+        assert!(workspace.held("../home"));
+        if kill {
+            running.session.program.kill().unwrap();
+        } else {
+            running.session.press_ctrl_c();
+        }
+        running.session.end();
+        workspace.assert_gone("../home");
+    }
+}
+
+#[test]
+fn a_credential_helper_that_asks_on_the_terminal_is_named_as_the_problem() {
+    let workspace = Workspace::new("helper-asks");
+    workspace.stick_helper(|name| workspace.source(name));
+    let helper = "!read t </dev/tty; echo username=u; echo password=$t #";
+    workspace.git(".", &["config", "--global", "credential.helper", helper]);
+    let mut session = Session::start(workspace.gwz("").arg("fetch"), None);
+    shown(&session, "a Git credential helper asked on the terminal");
+    assert_eq!(session.end(), End::Code(1), "{}", session.screen());
+}
+
+/// The signal cuts libgit2's wait short, and the handler may run after that. The
+/// load of several at once makes it late more often.
+#[test]
+fn ctrl_c_at_any_moment_is_never_a_failure_of_the_network() {
+    let one = || {
+        let workspace = Workspace::new("moments");
+        let server = workspace.silent_server(&["a"]);
+        let args =
+            "--json --jobs 1 --ssh-timeout 600 --target repos/a tag --delete v1 --remote origin";
+        for round in 0..60 {
+            let mut gwz = workspace.gwz("");
+            gwz.args(args.split(' ')).stdout(Stdio::piped());
+            gwz.process_group(0);
+            // SAFETY: it makes plain system calls.
+            unsafe { gwz.pre_exec(hear_ctrl_c) };
+            let gwz = gwz.stderr(Stdio::null()).spawn().unwrap();
+            let connection = wait_for_request(&server);
+            sleep(Duration::from_micros(round * 170));
+            let pid = Pid::from_child(&gwz);
+            kill_process(pid, Signal::INT).unwrap();
+            let output = gwz.wait_with_output().unwrap();
+            let answer = String::from_utf8_lossy(&output.stdout);
+            assert_eq!(output.status.signal(), Some(libc::SIGINT), "{answer}");
+            assert!(!answer.contains("ConnectionLost"), "{answer}");
+            drop(connection);
+        }
+    };
+    thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(one);
+        }
+    });
 }
 
 /// `less` follows a named pipe past its end, and so never finds the last line.

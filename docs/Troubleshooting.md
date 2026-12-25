@@ -145,7 +145,17 @@ Recovery:
 
 - Confirm SSH agent keys or HTTPS credentials.
 - A Git credential helper is asked once per connection. If the host refuses its
-  answer, update the stored credential and run the command again.
+  answer, update the stored credential and run the command again. `gwz` asks the
+  helpers through `git`, which must be on `PATH`, and says whether none is
+  configured, none had an answer, or one failed. To see what `git` gets, run
+  `git credential fill` with the lines `url=https://<host>` and an empty one as
+  its input; it prints the password. A helper has 5 minutes.
+- "a Git credential helper asked on the terminal" means that the helper wants an
+  answer typed in, which `gwz` does not let it do. Use one that has the answer
+  stored or opens a window.
+- "the address leads to another host" means that the server sent `gwz` on to a
+  host that asks for a sign-in. `gwz` signs in only to the host of the address, so
+  give the remote its new address with `git remote set-url`.
 - On Windows, `SSH_AUTH_SOCK` must be unset or a local pipe
   (`\\.\pipe\<name>`) unless Pageant is running. A Git Bash (MSYS) socket
   path is refused.

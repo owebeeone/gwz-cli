@@ -6,6 +6,7 @@ pub(crate) fn execute_invocation(
     interrupt: &crate::interrupt::Interrupt,
 ) -> Result<CliResponse, CliError> {
     let backend = interrupt.backend();
+    let call = interrupt.call();
     let services = backend.operation_services();
     let operation_id = new_operation_id();
     let start = invocation.start_dir.as_path();
@@ -63,6 +64,7 @@ pub(crate) fn execute_invocation(
         CliRequest::CloneWorkspace { meta, url, target } => {
             gwz_core::workspace_ops::handle_clone_workspace_at(
                 &backend,
+                &call,
                 start,
                 meta.clone(),
                 url,
@@ -106,6 +108,7 @@ pub(crate) fn execute_invocation(
         }
         CliRequest::InitFromSources(request) => gwz_core::workspace_ops::handle_init_from_sources(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -135,6 +138,7 @@ pub(crate) fn execute_invocation(
         .map(|response| CliResponse::envelope(response.response)),
         CliRequest::CloneRepoMember(request) => gwz_core::workspace_ops::handle_clone_repo_member(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -162,6 +166,7 @@ pub(crate) fn execute_invocation(
         }
         CliRequest::Materialize(request) => gwz_core::workspace_ops::handle_materialize(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -228,6 +233,7 @@ pub(crate) fn execute_invocation(
         CliRequest::Tag(request) => gwz_core::workspace_ops::handle_tag_with_services(
             &services,
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -257,6 +263,7 @@ pub(crate) fn execute_invocation(
         }
         CliRequest::PullHead(request) => gwz_core::workspace_ops::handle_pull_head_with_events(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -265,6 +272,7 @@ pub(crate) fn execute_invocation(
         .map(|response| CliResponse::envelope(response.response)),
         CliRequest::PullSnapshot(request) => gwz_core::workspace_ops::handle_pull_snapshot(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -273,6 +281,7 @@ pub(crate) fn execute_invocation(
         .map(|response| CliResponse::envelope(response.response)),
         CliRequest::Push(request) => gwz_core::workspace_ops::handle_push_with_events(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -281,6 +290,7 @@ pub(crate) fn execute_invocation(
         .map(|response| CliResponse::envelope(response.response)),
         CliRequest::Fetch(request) => gwz_core::workspace_ops::handle_fetch_with_events(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
