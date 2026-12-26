@@ -65,3 +65,9 @@ gwz init --update
   `gwz materialize --lock` instead of `gwz init`.
 - Use `gwz repo add` to register an existing local repository after workspace
   creation.
+- An init with sources that fails or is stopped removes the clones it finished,
+  and leaves the `.git` and `.gwz` that it made. Delete the new directory before
+  you run the command again, or only those two if other files are in it. Else the
+  second run either fails with "member path is not empty", or, for a directory
+  such as `sub/new`, takes it for a source and makes the workspace in the current
+  directory.

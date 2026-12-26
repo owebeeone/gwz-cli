@@ -230,7 +230,7 @@ pub(crate) struct GlobalArgs {
         value_name = "secs",
         value_parser = parse_non_negative_i64,
         help = "Abort a stalled SSH/network read after N seconds (0 = no timeout, default 9)",
-        long_help = "Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a host that does not answer would hang the command forever. 0 disables the timeout. Defaults to 9."
+        long_help = "Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a host that does not answer would hang the command forever. 0 disables the timeout, for the host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5. Defaults to 9."
     )]
     pub(crate) ssh_timeout: Option<i64>,
 }
