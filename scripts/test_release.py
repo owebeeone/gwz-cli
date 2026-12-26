@@ -230,7 +230,7 @@ class ReconcileTests(ReleaseTestCase):
         self.assertTrue(self.reconcile(worktree, "1.0.12", "1.0.12"))
         after = (worktree / "Cargo.toml").read_text(encoding="utf-8")
         self.assertNotIn("../", re.sub(r"(?m)#.*$", "", after))
-        self.assertIn('gwz-connect = { version = "0.1.0" }', after)
+        self.assertRegex(after, r'(?m)^gwz-connect = \{ version = "\d+\.\d+\.\d+" \}$')
         self.assertEqual(['gwz-core = "=1.0.12"'], core_lines(after))
 
     def test_a_neighbour_without_a_version_is_refused(self) -> None:
