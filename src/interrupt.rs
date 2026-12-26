@@ -3,8 +3,8 @@
 //! | While this runs | Ctrl-C |
 //! |---|---|
 //! | `git commit`, `git tag`, `git worktree add` | ends it; `gwz` reports what it has done, then ends |
-//! | libgit2, at work with a remote that is not reached over SSH | ends `gwz` at once, and any helper with it: nothing else can stop libgit2 |
-//! | another part of `fetch`, `pull`, `clone`, `push`, `tag`, `materialize`, `repo clone`, `init` with sources | ends a credential helper or a connection over SSH; no other repository is started; `gwz` records and reports what it has done, then ends |
+//! | libgit2, at work with a remote that is a folder on this machine | ends `gwz` at once: nothing else can stop libgit2 at any moment |
+//! | another part of `fetch`, `pull`, `clone`, `push`, `tag`, `materialize`, `repo clone`, `init` with sources | ends a credential helper or a connection; no other repository is started; `gwz` records and reports what it has done, then ends |
 //! | a pager, a `gwz forall` command | is the program's to act on; `gwz` waits for it, then ends |
 //! | anything else | ends `gwz` at once, and any quiet program with it |
 //!
@@ -23,9 +23,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use gwz_connect::{CallContext, Cancel, CancelGuard, Connector};
+use gwz_connect::{CallContext, Cancel, CancelGuard, Connector, Several};
 use gwz_core::git::{Git2Backend, SharedTerminal};
-use gwz_ssh::{Settings, Ssh};
+use gwz_http::Http;
+use gwz_ssh::Ssh;
 
 /// The Ctrl-C of this run, and the terminal that the programs it can end use.
 /// Made once, where the program starts, and lent to whoever starts programs.
@@ -40,10 +41,19 @@ pub(crate) struct Interrupt {
     /// Whether a Ctrl-C reached `gwz` itself. One typed while a program has the
     /// terminal reaches only that program, and `gwz-process` cancels.
     received: Arc<AtomicBool>,
-    /// What reaches remotes over SSH, for the whole run: its operations share the
-    /// connections.
+    /// What reaches remotes, for the whole run: its operations share the connections.
     connector: Option<Arc<dyn Connector>>,
     home: Option<PathBuf>,
+}
+
+/// Shown at once, whatever the command prints; on a terminal in place of the progress line.
+fn warn(text: &str) {
+    let mut stderr = std::io::stderr().lock();
+    let clear = match stderr.is_terminal() {
+        true => "\r\x1b[K",
+        false => "",
+    };
+    let _ = writeln!(stderr, "{clear}warning: {text}");
 }
 
 impl Interrupt {
@@ -73,27 +83,31 @@ impl Interrupt {
         interrupt
     }
 
-    /// Has every backend made from now on reach remotes over SSH, by `settings` unless
-    /// there is another `connector`. Without either such an address is refused.
+    /// Has every backend made from now on reach remotes through `connector`, or else over
+    /// HTTPS, HTTP and SSH, where a server may be silent for `silence`. Without a home
+    /// folder an address over SSH is refused.
     pub(crate) fn reach_remotes(
         &mut self,
         connector: Option<Arc<dyn Connector>>,
-        settings: Option<Settings>,
+        silence: Option<Duration>,
     ) {
-        self.home = settings.as_ref().map(|settings| settings.home.clone());
-        let own = || Some(Arc::new(Ssh::new(settings?)) as Arc<dyn Connector>);
-        self.connector = connector.or_else(own);
+        let ssh = gwz_ssh::Settings::from_environment(silence);
+        self.home = ssh.as_ref().map(|settings| settings.home.clone());
+        self.connector = connector.or_else(|| {
+            let version = env!("CARGO_PKG_VERSION");
+            let http = gwz_http::Settings::from_environment(silence, version);
+            let mut own: Vec<Arc<dyn Connector>> = vec![Arc::new(Http::new(http).warning(warn))];
+            own.extend(ssh.map(|ssh| Arc::new(Ssh::new(ssh)) as Arc<dyn Connector>));
+            Some(Arc::new(Several(own)))
+        });
     }
 
     /// A backend whose programs this Ctrl-C ends, and `gwz` itself if libgit2 is
-    /// at work with a remote that no connector serves.
+    /// at work with a remote that is a folder.
     pub(crate) fn backend(&self) -> Git2Backend {
-        let [received, come] = [(); 2].map(|()| Arc::clone(&self.received));
+        let received = Arc::clone(&self.received);
         let mut backend = Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone())
-            .ending_process_with(
-                move || platform::end(!received.load(Ordering::SeqCst)),
-                move || come.load(Ordering::SeqCst),
-            );
+            .ending_process_with(move || platform::end(!received.load(Ordering::SeqCst)));
         if let Some(home) = &self.home {
             backend = backend.with_home(home.clone());
         }

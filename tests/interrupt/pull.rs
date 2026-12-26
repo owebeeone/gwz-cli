@@ -5,8 +5,7 @@ use std::process::Stdio;
 
 use super::*;
 
-/// The server accepts and then says nothing. Over SSH the call itself ends, and `gwz`
-/// reports; over HTTP it is libgit2 that waits, and `gwz` ends without a report.
+/// The server accepts and then says nothing.
 #[test]
 fn ctrl_c_ends_a_pull_from_a_silent_server_over_ssh_and_http() {
     for scheme in ["ssh", "http"] {
@@ -16,8 +15,7 @@ fn ctrl_c_ends_a_pull_from_a_silent_server_over_ssh_and_http() {
         let running = Running::start(&workspace, &["pull"]);
         let _connection = wait_for_request(&server);
         let answer = running.stopped(scheme);
-        let code = answer.map(|answer| answer["errors"][0]["code"].clone());
-        assert_eq!(code, (scheme == "ssh").then(|| "Cancelled".into()));
+        assert_eq!(answer["errors"][0]["code"], "Cancelled", "{answer}");
         workspace.assert_no_lock_files();
         assert_eq!((workspace.heads(), workspace.lock()), (heads, lock));
         workspace.server_answers();
@@ -32,7 +30,7 @@ fn ctrl_c_ends_a_credential_helper_that_hangs() {
     workspace.stick_helper(|name| workspace.source(name));
     let running = Running::start(&workspace, &["pull"]);
     workspace.wait_for("../home/part.ready");
-    let answer = running.stopped("helper").unwrap();
+    let answer = running.stopped("helper");
     workspace.assert_gone("../home");
     assert_eq!(answer["errors"][0]["code"], "Cancelled", "{answer}");
     workspace.assert_no_lock_files();
@@ -41,7 +39,6 @@ fn ctrl_c_ends_a_credential_helper_that_hangs() {
     workspace.succeeds(&["pull"]);
 }
 
-/// Then `gwz` cannot stop itself, and ends without a report.
 #[test]
 fn ctrl_c_ends_a_credential_helper_and_a_gwz_that_also_waits_for_a_server() {
     let workspace = Workspace::ready_to_pull("pull-both", &["a", "b"]);
@@ -52,7 +49,8 @@ fn ctrl_c_ends_a_credential_helper_and_a_gwz_that_also_waits_for_a_server() {
     let running = Running::start(&workspace, &["pull"]);
     let _connection = wait_for_request(&server);
     workspace.wait_for("../home/part.ready");
-    assert_eq!(running.stopped("both"), None);
+    let answer = running.stopped("both");
+    assert_eq!(answer["errors"][0]["code"], "Cancelled", "{answer}");
     workspace.assert_gone("../home");
     assert_eq!((workspace.heads(), workspace.lock()), (heads, lock));
     workspace.server_answers();
@@ -97,7 +95,11 @@ fn ctrl_c_in_a_pull_with_one_slow_server_updates_nothing() {
             workspace.git(&member, &["rev-parse", "origin/main"]) == upstream
         });
     }
-    assert_eq!(running.stopped("four"), None);
+    let answer = running.stopped("four");
+    let error = &answer["errors"][0];
+    assert_eq!(error["code"], "Cancelled", "{answer}");
+    let text = error["message"].as_str().unwrap();
+    assert!(text.contains("No repository was updated."), "{answer}");
     workspace.assert_no_lock_files();
     assert_eq!((workspace.heads(), workspace.lock()), (heads, lock));
     workspace.server_answers();

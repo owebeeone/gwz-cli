@@ -45,9 +45,9 @@ depends on a sibling `gwz-core` checkout and builds only inside the
 [`gwz-dev`](https://github.com/owebeeone/gwz-dev) workspace. `--locked` builds with the
 tag's `Cargo.lock`.
 
-Both compile from source, so they need Rust 1.95 or newer, a C compiler and, on macOS and
-Linux, the OpenSSL development files (Homebrew `openssl@3`, or `libssl-dev` and `pkg-config`
-on Debian and Ubuntu).
+Both compile from source, so they need Rust 1.95 or newer and a C compiler. Releases
+before 1.2.0 also need, on macOS and Linux, the OpenSSL development files (Homebrew
+`openssl@3`, or `libssl-dev` and `pkg-config` on Debian and Ubuntu).
 
 For local development inside the source workspace, run the package directly:
 

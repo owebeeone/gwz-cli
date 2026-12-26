@@ -46,6 +46,7 @@ gwz-connect = { path = "../gwz-crates/crates/gwz-connect", version = "0.2.0" }
 gwz-core = { path = "../gwz-core" }
 gwz-git-url = { path = "../gwz-crates/crates/gwz-git-url", version = "0.2.0" }
 gwz-process = { path = "../gwz-crates/crates/gwz-process", version = "0.2.0" }
+gwz-http = { path = "../gwz-crates/crates/gwz-http", version = "0.2.0" }
 gwz-ssh = { path = "../gwz-crates/crates/gwz-ssh", version = "0.2.0" }
 serde_json = "1"
 
@@ -56,7 +57,6 @@ signal-hook = { version = "0.3", default-features = false }
 [dev-dependencies]
 cfg-if = "1"
 gwz-connect-testkit = { path = "../gwz-crates/crates/gwz-connect-testkit", version = "0.2.0" }
-gwz-http = { path = "../gwz-crates/crates/gwz-http", version = "0.2.0" }
 git2 = { package = "gwz-git2", path = "../git2-rs", version = "=0.21.0" }
 sha2 = "0.10"
 

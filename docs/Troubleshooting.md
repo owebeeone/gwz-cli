@@ -87,6 +87,16 @@ Recovery:
   workspace manifest records it.
 - Use `--remote <name>` when the operation should use a non-default remote.
 
+## Address Without Encryption
+
+- `warning: http://<server> is not encrypted`: the command goes on, but whoever is on
+  the way to that server can read and change what is sent, passwords included. Change
+  the remote to the `https://` address if the server has one.
+- A `git://` address is refused with `InvalidRequest` before anything is contacted:
+  nobody can tell who answers there. Use the `https://` or SSH address of the repository.
+
+After changing a remote, run `gwz repo sync <member-path>`.
+
 ## Repository Source Identity Mismatch
 
 Symptoms:
@@ -154,7 +164,7 @@ Recovery:
   from whoever runs the server before you remove the old line.
 - `gwz --verbose` ends with a line for each remote: which kind of key was used, how many
   connections were opened and used again, and where the time went.
-- A Git credential helper is asked once per connection. If the host refuses its
+- A Git credential helper is asked once in a command for each repository. If the host refuses its
   answer, update the stored credential and run the command again. `gwz` asks the
   helpers through `git`, which must be on `PATH`, and says whether none is
   configured, none had an answer, or one failed. To see what `git` gets, run
@@ -163,15 +173,18 @@ Recovery:
 - "a Git credential helper asked on the terminal" means that the helper wants an
   answer typed in, which `gwz` does not let it do. Use one that has the answer
   stored or opens a window.
-- "The address leads to another host": the server sent gwz on to another host, and gwz
-  signs in only to the host that the remote's address names. If you trust the new
+- "The server redirects to another address, where gwz signs in to nobody": gwz signs in
+  only to the host and port that the remote's address names. If you trust the new
   one, set its address with `git remote set-url` in that repository. For a member,
   `gwz repo sync` then records it in the manifest. When a clone is refused there is no
   repository yet: clone from the new address. If the address of a member is refused, it
   must be corrected in the workspace that you clone from.
-- "The host cannot be told for certain" or "is missing or can be read in more than one
-  way" or "has an unusable host": write the remote's address without special characters before or in the host name,
+- "The host of the address can be read in more than one way" or "is missing" or "has an unusable host": write the remote's address without special characters before or in the host name,
   and an IP number as four plain decimal numbers.
+- "The server refused the account that you are signed in to Windows with": `gwz` offers the
+  Windows session to any HTTPS or HTTP server that asks for it, and asks no credential
+  helper after that. If the server takes a password too, put your user name in the
+  remote's address, as in `https://NAME@HOST/...`: then the helper is asked instead.
 - On Windows, `gwz` asks Pageant if it runs, else the agent that `SSH_AUTH_SOCK` names,
   else the OpenSSH agent service. `SSH_AUTH_SOCK` must be unset or a local pipe
   (`\\.\pipe\<name>`); a Git Bash (MSYS) socket path cannot be used.

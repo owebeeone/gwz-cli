@@ -10,7 +10,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -45,7 +45,7 @@ fn a_closed_port_is_unreachable() {
         .local_addr()
         .unwrap()
         .port();
-    for scheme in ["http", "ssh", "git"] {
+    for scheme in ["http", "ssh"] {
         let url = format!("{scheme}://127.0.0.1:{port}/r.git");
         workspace.every_command_reports(&url, PATIENT, "RemoteUnreachable");
     }
@@ -57,14 +57,7 @@ fn a_server_that_never_answers_times_out() {
     // Nobody accepts: the system completes the connection and that is all.
     let silent = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = silent.local_addr().unwrap();
-    // On Windows libgit2 waits for ever on HTTP (`TIMEOUT_INFINITE`,
-    // `transports/winhttp.c`), whatever gwz sets.
-    let schemes: &[&str] = if cfg!(windows) {
-        &["ssh"]
-    } else {
-        &["http", "ssh"]
-    };
-    for scheme in schemes {
+    for scheme in ["http", "ssh"] {
         let url = format!("{scheme}://{address}/r.git");
         workspace.every_command_reports(&url, SHORT, "RemoteTimedOut");
     }
@@ -74,43 +67,45 @@ fn a_server_that_never_answers_times_out() {
 fn a_server_that_hangs_up_loses_the_connection_or_is_busy() {
     let workspace = Workspace::new();
     let http = Server::new(|mut stream| drop(read_request(&mut stream)));
-    // Windows has one text for no answer and for one that is not HTTP.
-    let lost = if cfg!(windows) {
-        "RemoteProtocolError"
-    } else {
-        "ConnectionLost"
-    };
-    workspace.every_command_reports(&http.url("http"), PATIENT, lost);
-    if !cfg!(windows) {
-        // In the middle of an answer. Not tried with WinHTTP.
-        let cut = Server::new(|mut stream| {
-            let request = read_request(&mut stream);
-            let service = if request.contains("git-receive-pack") {
-                "receive-pack"
-            } else {
-                "upload-pack"
-            };
-            let _ = write!(
-                stream,
-                "HTTP/1.1 200 OK\r\nContent-Type: application/x-git-{service}-advertisement\r\n\
-                 Content-Length: 4096\r\n\r\n001e# service=git-"
-            );
-        });
-        workspace.every_command_reports(&cut.url("http"), PATIENT, "ConnectionLost");
-    }
+    workspace.every_command_reports(&http.url("http"), PATIENT, "ConnectionLost");
+    // In the middle of an answer.
+    let cut = Server::new(|mut stream| {
+        let request = read_request(&mut stream);
+        let service = service(&request);
+        let _ = write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/x-git-{service}-advertisement\r\n\
+             Content-Length: 4096\r\n\r\n001e# service=git-"
+        );
+    });
+    workspace.every_command_reports(&cut.url("http"), PATIENT, "ConnectionLost");
     // So does an `sshd` that has too many connections, and it gives no reason either.
     let ssh = Server::new(|mut stream| {
         let _ = stream.write_all(b"SSH-2.0-fixture\r\n");
         let _ = stream.read(&mut [0; 512]);
     });
     workspace.every_command_reports(&ssh.url("ssh"), PATIENT, "RemoteBusy");
-    if cfg!(target_os = "macos") {
-        // OpenSSL's text for this is not told from others; see gwz-core.
-        let tls = Server::new(|mut stream| {
-            let _ = stream.read(&mut [0; 4096]);
-        });
-        workspace.every_command_reports(&tls.url("https"), PATIENT, "ConnectionLost");
+    let tls = Server::new(|mut stream| {
+        let _ = stream.read(&mut [0; 4096]);
+    });
+    workspace.every_command_reports(&tls.url("https"), PATIENT, "ConnectionLost");
+}
+
+/// Nobody can tell who answers at one, so nothing is sent.
+#[test]
+fn a_git_address_is_refused_and_says_what_to_use() {
+    let workspace = Workspace::new();
+    let asked = Arc::new(AtomicBool::new(false));
+    let seen = Arc::clone(&asked);
+    let server = Server::new(move |_| seen.store(true, Ordering::SeqCst));
+    let url = server.url("git");
+    for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "InvalidRequest") {
+        assert!(
+            answer.contains("use the https:// or SSH address"),
+            "{answer}"
+        );
     }
+    assert!(!asked.load(Ordering::SeqCst));
 }
 
 #[test]
@@ -121,8 +116,9 @@ fn an_http_answer_says_why() {
         (403, "RemoteRejected"),
         (404, "RemoteRejected"),
         (503, "RemoteBusy"),
-        // Not a no, and libgit2 says nothing more.
-        (500, "GitCommandFailed"),
+        // Not a no: a private member would be left out of a clone.
+        (500, "RemoteProtocolError"),
+        (502, "RemoteProtocolError"),
     ] {
         let server = Server::new(move |mut stream| {
             read_request(&mut stream);
@@ -143,6 +139,94 @@ fn an_http_answer_says_why() {
         let _ = stream.write_all(b"this is not a web server\r\n\r\n");
     });
     workspace.every_command_reports(&nonsense.url("http"), PATIENT, "RemoteProtocolError");
+}
+
+/// A private member is left out of a clone when the server says no, and only then.
+#[test]
+fn a_private_member_is_left_out_of_a_clone_only_if_the_server_says_no() {
+    let workspace = Workspace::new();
+    let secret = workspace.path("secret.git");
+    let seed = PathBuf::from(workspace.path("seed"));
+    workspace.git(&seed, &["init", "-q", "--bare", &secret]);
+    workspace.git(&seed, &["push", "-q", &secret, "HEAD:main"]);
+    workspace.succeeds(&["repo", "clone", &secret, "repos/secret"]);
+    let member = workspace.root.join("repos/secret");
+    for (status, code) in [
+        (401, None),
+        (403, None),
+        (404, None),
+        (500, Some("RemoteProtocolError")),
+        (503, Some("RemoteBusy")),
+    ] {
+        let server = Server::new(move |mut stream| {
+            read_request(&mut stream);
+            let _ = write!(
+                stream,
+                "HTTP/1.1 {status} Fixture\r\nWWW-Authenticate: Basic realm=\"fixture\"\r\n\
+                 Content-Length: 0\r\nConnection: close\r\n\r\n"
+            );
+        });
+        let url = server.url("http");
+        workspace.git(&member, &["remote", "set-url", "origin", &url]);
+        workspace.succeeds(&["repo", "sync", "repos/secret", "--private"]);
+        workspace.git(&workspace.root, &["add", "-A"]);
+        workspace.commit(&workspace.root);
+        workspace.git(&workspace.root, &["push", "-q", "origin", "main"]);
+        let source = workspace.path("root.git");
+        let clone = PathBuf::from(workspace.path(&format!("clone-{status}")));
+        let command = ["--json", "clone", &source, clone.to_str().unwrap()];
+        let output = workspace.gwz().args(command).output().unwrap();
+        let expected = code.map(str::to_owned).into_iter().collect();
+        let answer = String::from_utf8_lossy(&output.stdout);
+        assert_eq!(codes(&output), expected, "{status} {answer}");
+        assert_eq!(clone.join("repos/app/.git").exists(), code.is_none());
+        assert!(!clone.join("repos/secret").exists(), "{status}");
+    }
+}
+
+/// One line for a server, however many repositories it has, and none for the sign-in.
+#[test]
+fn an_address_without_encryption_gets_a_warning() {
+    let workspace = Workspace::new();
+    let server = Server::new(|mut stream| {
+        read_request(&mut stream);
+        let _ = stream.write_all(b"HTTP/1.1 404 Fixture\r\nContent-Length: 0\r\n\r\n");
+    });
+    let url = server.url("http").replace("http://", "http://me:s3cret@");
+    for repository in [workspace.root.clone(), workspace.root.join("repos/app")] {
+        workspace.git(&repository, &["remote", "set-url", "origin", &url]);
+    }
+    let output = workspace.gwz().args(["--json", "fetch"]).output().unwrap();
+    let shown = String::from_utf8_lossy(&output.stderr);
+    let warnings: Vec<_> = shown
+        .lines()
+        .filter(|line| line.contains("warning"))
+        .collect();
+    let start = format!("warning: http://{} is not encrypted", server.address);
+    assert!(
+        warnings.len() == 1 && warnings[0].starts_with(&start),
+        "{shown}"
+    );
+    assert!(!shown.contains("s3cret"), "{shown}");
+}
+
+/// A server can also say no in Git's own protocol, whatever the reason.
+#[test]
+fn a_no_in_gits_own_protocol_is_the_servers_no() {
+    let workspace = Workspace::new();
+    let server = Server::new(|mut stream| {
+        let request = read_request(&mut stream);
+        let service = service(&request);
+        let no = "ERR access denied or repository not exported: /missing.git";
+        let line = format!("# service=git-{service}\n");
+        let answer = format!("{:04x}{line}0000{:04x}{no}", line.len() + 4, no.len() + 4);
+        respond(
+            &mut stream,
+            &format!("{service}-advertisement"),
+            answer.as_bytes(),
+        );
+    });
+    workspace.every_command_reports(&server.url("http"), PATIENT, "RemoteRejected");
 }
 
 /// What the helpers below write that nobody may see.
@@ -168,7 +252,10 @@ fn a_sign_in_without_an_answer_from_a_helper_says_why() {
         ("!true #", "the Git credential helpers gave no user name"),
         (fails.as_str(), "helper echo failed (exit code 3)"),
         ("no-such-helper", "helper no-such-helper failed"),
-        (&answers, "the server refused the credential from the Git"),
+        (
+            &answers,
+            "the server refused the user name and password from the Git",
+        ),
     ] {
         workspace.set_helper(helper);
         let url = server.url("http");
@@ -179,8 +266,8 @@ fn a_sign_in_without_an_answer_from_a_helper_says_why() {
     }
 }
 
-/// Windows then offers the sign-in of its own session, but only once. WinHTTP
-/// takes two requests for that.
+/// Windows then offers the sign-in of its own session, but only once, which takes two
+/// requests, and no helper is asked.
 #[test]
 fn a_server_that_also_offers_negotiate_gets_no_refused_sign_in_again() {
     let workspace = Workspace::new();
@@ -207,13 +294,17 @@ fn a_server_that_also_offers_negotiate_gets_no_refused_sign_in_again() {
         BTreeSet::from(["SignInRefused".to_owned()]),
         "{answer}"
     );
-    assert!(answer.contains("the Git credential helper"), "{answer}");
+    let text = match cfg!(windows) {
+        true => "signed in to Windows with; if it takes a password too, put your user name in",
+        false => "the Git credential helper",
+    };
+    assert!(answer.contains(text), "{answer}");
     let requests = *count.lock().unwrap();
     println!("negotiate: {requests} requests");
     assert!(requests <= if cfg!(windows) { 3 } else { 1 }, "{requests}");
 }
 
-/// The helper is asked once for a connection, only when the server has asked,
+/// The helper is asked once for a command, only when the server has asked,
 /// and with the address in parts. What it adds after the password is no part of it.
 #[test]
 fn a_helper_signs_in_to_a_server_at_an_ip_address() {
@@ -227,7 +318,7 @@ fn a_helper_signs_in_to_a_server_at_an_ip_address() {
     let seen = Arc::clone(&requests);
     let server = Server::new(move |mut stream| {
         let request = read_request(&mut stream);
-        let signed_in = request.contains("Authorization: Basic dTpwIHc=\r\n");
+        let signed_in = header(&request, "authorization") == Some("Basic dTpwIHc=");
         seen.lock().unwrap().push(signed_in);
         if signed_in {
             advertise(&mut stream, &bare);
@@ -244,18 +335,16 @@ fn a_helper_signs_in_to_a_server_at_an_ip_address() {
     let target = ["--target", "repos/app"];
     workspace.succeeds(&[&target[..], &["tag", "--list", "--remote", "origin"]].concat());
     let requests = requests.lock().unwrap();
-    assert!(!requests.is_empty());
-    let mut connections = requests.chunks(2);
-    assert!(
-        connections.all(|pair| pair == [false, true]),
-        "{requests:?}"
-    );
+    // What was accepted is sent at once from then on.
+    let (first, others) = requests.split_first().unwrap();
+    assert!(!first && !others.is_empty(), "{requests:?}");
+    assert!(others.iter().all(|signed_in| *signed_in), "{requests:?}");
     let asked = fs::read_to_string(asked).unwrap();
     let mut lines: Vec<&str> = asked.lines().filter(|line| !line.is_empty()).collect();
     lines.retain(|line| !line.starts_with("capability[]=") && !line.starts_with("wwwauth[]="));
     let host = format!("host={}", server.address);
     let once = ["protocol=http", &host];
-    assert_eq!(lines, once.repeat(requests.len() / 2), "{asked}");
+    assert_eq!(lines, once, "{asked}");
 }
 
 /// Answers a request with the refs of the bare repository `bare`.
@@ -273,6 +362,29 @@ fn advertise_for(stream: &mut TcpStream, bare: &str, service: &str) {
     let mut answer = format!("{:04x}{line}0000", line.len() + 4).into_bytes();
     answer.extend(refs);
     respond(stream, &format!("{service}-advertisement"), &answer);
+}
+
+/// The part of Git that a request asks for: `upload-pack` or `receive-pack`.
+fn service(request: &str) -> &str {
+    let service = request.split("git-").nth(1).unwrap();
+    service.split(' ').next().unwrap()
+}
+
+/// Does what a request asks of the bare repository `bare`.
+fn serve(stream: &mut TcpStream, request: &str, body: &[u8], bare: &str) {
+    let service = service(request);
+    if request.starts_with("GET ") {
+        return advertise_for(stream, bare, service);
+    }
+    let mut git = Command::new("git")
+        .args([service, "--stateless-rpc", bare])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    git.stdin.take().unwrap().write_all(body).unwrap();
+    let answer = git.wait_with_output().unwrap().stdout;
+    respond(stream, &format!("{service}-result"), &answer);
 }
 
 fn respond(stream: &mut TcpStream, kind: &str, answer: &[u8]) {
@@ -585,6 +697,12 @@ impl Drop for Server {
     }
 }
 
+/// The value of a header, whose name may be written in small or large letters.
+fn header<'a>(request: &'a str, name: &str) -> Option<&'a str> {
+    let mut lines = request.lines().filter_map(|line| line.split_once(": "));
+    lines.find_map(|(key, value)| key.eq_ignore_ascii_case(name).then_some(value))
+}
+
 /// Reads one HTTP request and gives back its headers. Closing with bytes unread
 /// can reset the connection before the client sees the answer.
 fn read_request(stream: &mut TcpStream) -> String {
@@ -603,7 +721,7 @@ fn read_whole_request(stream: &mut TcpStream) -> (String, Vec<u8>) {
     }
     let headers = until(stream, b"\r\n\r\n");
     let mut body = Vec::new();
-    if headers.contains("Transfer-Encoding: chunked") {
+    if header(&headers, "transfer-encoding") == Some("chunked") {
         while let Ok(length @ 1..) = usize::from_str_radix(until(stream, b"\r\n").trim(), 16) {
             let mut chunk = vec![0; length + 2];
             let _ = stream.read_exact(&mut chunk);
@@ -611,10 +729,8 @@ fn read_whole_request(stream: &mut TcpStream) -> (String, Vec<u8>) {
         }
         until(stream, b"\r\n");
     } else {
-        let length = headers
-            .lines()
-            .find_map(|line| line.strip_prefix("Content-Length: "))
-            .map_or(0, |length| length.parse().unwrap());
+        let length = header(&headers, "content-length");
+        let length = length.map_or(0, |length| length.parse().unwrap());
         body.resize(length, 0);
         let _ = stream.read_exact(&mut body);
     }
@@ -623,13 +739,13 @@ fn read_whole_request(stream: &mut TcpStream) -> (String, Vec<u8>) {
 
 #[cfg(unix)]
 mod unix {
-    //! Servers that are other programs: `sshd` and `git daemon`, one process
-    //! for each connection, its standard streams the socket.
+    //! Servers that are other programs: `sshd`, one process for each connection, its
+    //! standard streams the socket, and the hook of a repository.
 
     use super::*;
     use std::os::fd::OwnedFd;
     use std::os::unix::fs::PermissionsExt;
-    use std::process::{Child, Stdio};
+    use std::process::Child;
 
     const SSHD: &str = "/usr/sbin/sshd";
 
@@ -707,44 +823,25 @@ mod unix {
         ssh.every_command_reports(&[], &agent.environment(), SHORT, "RemoteTimedOut");
     }
 
-    /// The daemon says no in Git's own protocol, whatever the reason.
-    #[test]
-    fn a_repository_the_server_does_not_have_is_the_servers_no() {
-        let workspace = Workspace::new();
-        let server = git_daemon(&workspace);
-        let url = format!("git://{}/missing.git", server.address);
-        workspace.every_command_reports(&url, PATIENT, "RemoteRejected");
-    }
-
-    /// The hook runs on the server, so `git daemon` serves the repositories:
-    /// libgit2 runs no hook when it writes into a local one itself.
+    /// The hook runs on the server: libgit2 runs none when it writes into a local
+    /// repository itself.
     #[test]
     fn a_hook_that_refuses_a_push_is_the_servers_no() {
         let workspace = Workspace::new();
-        let server = git_daemon(&workspace);
         for (name, repository, target) in workspace.repositories() {
-            let hook = Path::new(&workspace.path(name)).join("hooks/pre-receive");
+            let bare = workspace.path(name);
+            let hook = Path::new(&bare).join("hooks/pre-receive");
             fs::create_dir_all(hook.parent().unwrap()).unwrap();
             fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
             fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
-            let url = format!("git://{}/{name}", server.address);
+            let server = Server::new(move |mut stream| {
+                let (request, body) = read_whole_request(&mut stream);
+                serve(&mut stream, &request, &body, &bare);
+            });
+            let url = server.url("http");
             let answer = workspace.push_reports(&repository, target, &url, "RemoteRejected");
             assert!(answer.contains("pre-receive hook declined"), "{answer}");
         }
-    }
-
-    /// Serves the workspace's bare repositories for reading and writing.
-    fn git_daemon(workspace: &Workspace) -> Server {
-        let base = workspace.temp.path().to_owned();
-        let mut sessions = Sessions::default();
-        Server::new(move |stream| {
-            let mut daemon = Command::new("git");
-            daemon
-                .args(["daemon", "--inetd", "--export-all", "--enable=receive-pack"])
-                .arg(format!("--base-path={}", base.display()))
-                .arg(&base);
-            sessions.start(&mut daemon, stream);
-        })
     }
 
     /// A workspace and a throwaway `sshd` that accepts no key, unless its settings say
