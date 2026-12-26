@@ -185,8 +185,8 @@ pub(crate) struct GlobalArgs {
         global = true,
         value_name = "n",
         value_parser = parse_positive_i64,
-        help = "Max concurrent connections to any one host (default 8)",
-        long_help = "Maximum concurrent network operations against a single remote host, so a host is not overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by --jobs. Defaults to 8."
+        help = "Max concurrent connections to any one host (default 32)",
+        long_help = "Maximum concurrent network operations against a single remote host, so a host is not overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by --jobs. Defaults to 32."
     )]
     pub(crate) max_per_host: Option<i64>,
 

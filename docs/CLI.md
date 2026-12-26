@@ -137,7 +137,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -250,7 +250,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -374,7 +374,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -511,7 +511,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -625,7 +625,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -765,7 +765,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -892,7 +892,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1116,7 +1116,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1269,7 +1269,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1398,7 +1398,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1515,7 +1515,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1644,7 +1644,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1792,7 +1792,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1918,7 +1918,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2096,7 +2096,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2275,7 +2275,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2406,7 +2406,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2595,7 +2595,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2734,7 +2734,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2896,7 +2896,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3031,7 +3031,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3147,7 +3147,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3322,7 +3322,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3473,7 +3473,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3634,7 +3634,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3751,7 +3751,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3885,7 +3885,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4015,7 +4015,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4146,7 +4146,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4275,7 +4275,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4400,7 +4400,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4519,7 +4519,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4638,7 +4638,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4771,7 +4771,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4902,7 +4902,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5030,7 +5030,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5154,7 +5154,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5262,7 +5262,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5371,7 +5371,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5480,7 +5480,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5589,7 +5589,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5714,7 +5714,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5858,7 +5858,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
