@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::{Read, Write};
-use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -850,9 +850,11 @@ mod unix {
             assert_eq!(workspace.asked(), "", "{url}");
         }
         assert_eq!(*visits.lock().unwrap(), 0);
-        // Its letters stand for a plain name. Only macOS finds this server there.
+        // Its letters stand for a plain name. Only macOS finds this server there, and not
+        // every version of it.
         let url = format!("ssh://x@ｇithub.localhost:{port}/a.git");
-        let why = match cfg!(target_os = "macos") {
+        let found = ("ｇithub.localhost", port).to_socket_addrs().is_ok();
+        let why = match cfg!(target_os = "macos") && found {
             true => "the host cannot be told for certain from the address",
             false => "",
         };

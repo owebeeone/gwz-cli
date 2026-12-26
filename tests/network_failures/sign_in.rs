@@ -2,6 +2,7 @@
 //! answer, whatever the address or a redirect says.
 
 use super::*;
+use std::net::ToSocketAddrs;
 use std::process::Stdio;
 
 const UNAUTHORIZED: &[u8] =
@@ -131,8 +132,9 @@ fn a_redirect_gets_no_answer_that_is_for_another_host() {
     for name in ["localhost", "github.com%2f.localhost", "u:p@localhost"] {
         let server = redirecting(format!("http://{name}:{port}/a.git"));
         let url = server.url("http");
-        // Linux does not look up a name that holds a slash.
-        let unknown = cfg!(target_os = "linux") && name.contains('%');
+        // Linux and macOS 15 do not look up a name that holds a slash; macOS 26 does.
+        let slashed = ("github.com/.localhost", port).to_socket_addrs();
+        let unknown = name.contains('%') && slashed.is_err();
         let code = ["SignInRefused", "RemoteUnreachable"][usize::from(unknown)];
         let answers = workspace.every_command_with(&url, PATIENT, &[], &[], code);
         assert!(!asked.exists(), "{name}");
