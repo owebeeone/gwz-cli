@@ -1,4 +1,4 @@
 # The git2-rs commit CI builds this repository against. It is the one the lock of
 # gwz-dev names, and it is pushed before the commit that names it here.
 # `python scripts/neighbours.py pin` writes it; checkout-neighbours.sh reads it.
-d13951f7e0bfb6e0efcee1207ac5b140adefa455
+1020ad16ef7784170a07e74ab3fddfad7cd7fddc

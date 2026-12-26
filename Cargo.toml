@@ -2,7 +2,7 @@
 name = "gwz"
 version = "0.2.0-dev"
 edition = "2024"
-license = "GPL-2.0-only"
+license = "GPL-2.0-or-later"
 rust-version = "1.95"
 description = "Command-line driver for GWZ multi-repository workspaces."
 repository = "https://github.com/owebeeone/gwz-cli"

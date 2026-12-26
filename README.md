@@ -72,4 +72,7 @@ cargo run -q -p gwz -- --version
 
 ## License
 
-`gwz` is licensed under GPL-2.0-only, the same license family used by Git.
+`gwz` is licensed under the GNU General Public License, version 2 or (at your option)
+any later version (`GPL-2.0-or-later`). Some libraries that it uses over SSH are under the
+Apache License 2.0 alone, which goes with version 3 and not with version 2, so a built `gwz` as a whole
+comes under version 3.
