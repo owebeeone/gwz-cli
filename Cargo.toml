@@ -56,6 +56,7 @@ signal-hook = { version = "0.3", default-features = false }
 [dev-dependencies]
 cfg-if = "1"
 gwz-connect-testkit = { path = "../gwz-crates/crates/gwz-connect-testkit", version = "0.2.0" }
+gwz-http = { path = "../gwz-crates/crates/gwz-http", version = "0.2.0" }
 git2 = { package = "gwz-git2", path = "../git2-rs", version = "=0.21.0" }
 sha2 = "0.10"
 
