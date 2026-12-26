@@ -908,7 +908,7 @@ half done. To repair that:
 | `push` | Some repositories may have been pushed. Run it again. |
 | `materialize` | Delete the directory of each half-done clone, then run the same command again. It gets the rest. If that command writes the lock, as `materialize --snapshot` does and a plain one does not, the lock then has all of them. |
 | `clone` | Delete the directory of each half-done member in the new workspace and run `gwz materialize` there. If there is no `gwz.conf` in it yet, delete the new workspace and clone again. |
-| `init`, `repo clone` | Nothing was recorded. Delete the directories it made and run it again. |
+| `init`, `repo clone` | Nothing was recorded. Delete the directories it made and run it again. For `init` in a new directory, that is this directory with the `.git` and `.gwz` in it: left there, it would be taken for a source. |
 
 A half-done clone has a `.git` and usually no files, and `materialize` says "object
 not found" for it. `gwz status` shows where the repositories and the lock differ. If
@@ -918,5 +918,5 @@ While `gwz` works over SSH or between repositories, or waits only for a credenti
 helper, Ctrl-C ends the connections and the helper and starts no other repository. `gwz` records and reports
 what is finished, and gives the rest the code `Cancelled`. It does not cut the
 writing of the manifest and the lock short. An `init` that has finished no source yet
-removes what it made, so the same command can be run again; with some finished, add the
+records nothing: see the table above before you run it again. With some finished, add the
 others with `gwz repo clone`. A second Ctrl-C ends `gwz` at once.
