@@ -9,6 +9,109 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.1.0: SSH connections are shared
+
+1.1.0 (2026-12-26) replaces the way gwz reaches SSH remotes. HTTPS works as in 1.0.23,
+except for the changes to credential helpers and redirects below.
+
+**Speed**
+
+Repositories on one host now share SSH connections within a command, and the
+default for `--max-per-host` goes from 8 to 32. With 32 small repositories on
+GitHub, from a Mac over the internet, in seconds:
+
+| Command | 1.0.23, its default of 8 | 1.1.0, limit 8 | 1.1.0, its default of 32 |
+|---|---:|---:|---:|
+| `gwz pull`, nothing new | 17.3 | 6.1 | 2.8 |
+| `gwz fetch` | 8.7 | 3.6 | 2.0 |
+
+With no more repositories than the limit, each has a connection of its own, and
+nothing is shared. A server that runs on Windows always gets a connection for
+each repository. Two commands do not share connections: each signs in for itself.
+
+**SSH keys and sign-in**
+
+- **`--identity KEY.pub` selects one key of your SSH agent.** No other key is
+  tried. This is how to choose a key that has a passphrase.
+- **RSA, ECDSA and Ed25519 key files all work on Windows**, in OpenSSH, PEM and
+  PKCS#8 form.
+- **A refused sign-in says what was offered**: the kind and fingerprint of each
+  key, and whether the server refused it or the agent did not sign.
+- **A slow sign-in no longer fails.** The server has twice `--ssh-timeout` for
+  each answer, 18 seconds by default. A server with too many connections is
+  tried again, twice.
+- **A host that is not in `known_hosts` and one whose key has changed** now have
+  a message each. The first names the `ssh` command to run once.
+- A host key that `known_hosts` marks `@revoked` is refused, even if another
+  line lists it.
+- As before, gwz runs no `ssh` and does not read `~/.ssh/config`.
+
+**What may need a change on your side**
+
+- **Up to 32 connections to one host at a time**, up from 8, also over HTTPS. An
+  SSH server with the usual settings of `sshd` may turn some away for a moment;
+  gwz tries those again by itself. This was not timed against a small server of
+  one's own; if yours is slower with it, use `--max-per-host 8`.
+- **Network errors have codes of their own**: `RemoteUnreachable`,
+  `RemoteTimedOut`, `ConnectionLost`, `SignInRefused`, `ServerIdentityRefused`,
+  `RemoteProtocolError` and `RemoteBusy`. `RemoteRejected` now means only that
+  the server, or gwz, declined the operation. If a script tests for
+  `RemoteRejected` or `GitCommandFailed`, add the new codes. Exit codes are the
+  same. A client older than 1.1.0 cannot read an answer that has a new code.
+- **SSH servers that offer only CBC ciphers are refused**, with a message that
+  says so. `sshd` has not offered them by itself since 2014.
+- **DSA keys are refused** with a message. They did not work before either.
+- **Credential helpers are asked as `git` asks them.** Every configured helper is
+  asked, in order. System settings and `GIT_CONFIG_GLOBAL` count. `git` must be
+  on the `PATH`. A `[credential "https://host"]` section no longer applies to an
+  address with a port: name the port in it. A helper has 5 minutes to answer, and
+  one that asks on the terminal is ended.
+- **`http.followRedirects = false` holds for every call to a remote**, not only
+  for listing its refs.
+- On Windows, `~/` in `--identity` means `HOME` if that is set.
+- With `--verbose` there is one line for each remote, with the connections
+  opened and used again. In JSON, each call has a `connection` object.
+
+**Ctrl-C**
+
+- During `gwz commit` and `gwz tag` it ends the running `git` with its hook or
+  signer. gwz then says which repositories are already committed and what to run
+  next.
+- While gwz works over SSH it stops the work and reports what is done.
+- In `gwz forall` it goes to the running command, and no other one is started.
+- Hooks, signers and the pager now have the terminal to themselves.
+
+**License**
+
+gwz, `gwz-core` and `gwz-py` are now under the GPL, **version 2 or later**
+(`GPL-2.0-or-later`); before, it was version 2 only. The new SSH library is under
+the Apache License 2.0, which goes with version 3, so the downloads and wheels as
+a whole come under version 3. They hold both texts.
+
+**Python driver (`gwz-py` 1.1.0)**
+
+- It reaches SSH remotes in the same way, with the same speed.
+- A `*_stream` call that fails gives the code and message of the error, for
+  example `remote_unreachable`, instead of `internal_error`.
+- `client.bridge.cancel()` and a cancelled asyncio call stop commands that work
+  with remotes, without ending the Python process.
+
+**Known limits**
+
+- The program is about 5 MB larger, 20 MB on macOS.
+- A port that nobody listens on takes longer to report: about 9 seconds on
+  Windows and 3 elsewhere, because gwz tries three times.
+- On Windows, an HTTP or HTTPS server that accepts a connection and then says
+  nothing can hold gwz until you press Ctrl-C, as before. `--ssh-timeout` does
+  not reach it.
+- As in 1.0.23, a malformed redirect over HTTP can end gwz with a crash in
+  libgit2. No password is sent.
+- Not tested: Pageant 0.76 and older, and agents that ask for each use, such as
+  1Password, KeePassXC and security keys.
+
+If SSH fails for you in 1.1.0 and worked before, go back to 1.0.23 and please
+report it.
+
 ## 1.0.23: security fix for saved passwords
 
 1.0.23 (2026-12-26) is a security release on 1.0.22. **Update now.** It adds no
