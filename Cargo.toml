@@ -27,6 +27,7 @@ include = [
   "/build_support/**",
   "/src/**",
   "/LICENSE",
+  "/LICENSE-GPL-3.0",
   "/README.md",
 ]
 
