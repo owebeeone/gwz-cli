@@ -143,9 +143,26 @@ gwz --ssh-timeout 10 pull --head
 
 Recovery:
 
-- Confirm SSH agent keys or HTTPS credentials.
+- Confirm SSH agent keys or HTTPS credentials. `gwz` offers a server the keys of the
+  running SSH agent and no other; `ssh-add -l` lists them. Without an agent, name a key
+  file with `--identity`. It does not read `~/.ssh/config`, so the user name, port and
+  host name must be in the address.
+- If the message says that the chosen key file has a passphrase, add the key to the agent
+  with `ssh-add` and name its `.pub` file instead.
+- If the server's host key is not in `known_hosts`, run the command that the message
+  names once: `ssh` shows the key and asks. If the key **has changed**, find out why
+  from whoever runs the server before you remove the old line.
+- `gwz --verbose` ends with a line for each remote: which kind of key was used, how many
+  connections were opened and used again, and where the time went.
 - A Git credential helper is asked once per connection. If the host refuses its
-  answer, update the stored credential and run the command again.
+  answer, update the stored credential and run the command again. `gwz` asks the
+  helpers through `git`, which must be on `PATH`, and says whether none is
+  configured, none had an answer, or one failed. To see what `git` gets, run
+  `git credential fill` with the lines `url=https://<host>` and an empty one as
+  its input; it prints the password. A helper has 5 minutes.
+- "a Git credential helper asked on the terminal" means that the helper wants an
+  answer typed in, which `gwz` does not let it do. Use one that has the answer
+  stored or opens a window.
 - "The address leads to another host": the server sent gwz on to another host, and gwz
   signs in only to the host that the remote's address names. If you trust the new
   one, set its address with `git remote set-url` in that repository. For a member,
@@ -153,13 +170,14 @@ Recovery:
   repository yet: clone from the new address. If the address of a member is refused, it
   must be corrected in the workspace that you clone from.
 - "The host cannot be told for certain" or "is missing or can be read in more than one
-  way": write the remote's address without special characters before or in the host name,
+  way" or "has an unusable host": write the remote's address without special characters before or in the host name,
   and an IP number as four plain decimal numbers.
-- On Windows, `SSH_AUTH_SOCK` must be unset or a local pipe
-  (`\\.\pipe\<name>`) unless Pageant is running. A Git Bash (MSYS) socket
-  path is refused.
+- On Windows, `gwz` asks Pageant if it runs, else the agent that `SSH_AUTH_SOCK` names,
+  else the OpenSSH agent service. `SSH_AUTH_SOCK` must be unset or a local pipe
+  (`\\.\pipe\<name>`); a Git Bash (MSYS) socket path cannot be used.
 - Increase `--ssh-timeout <secs>` for slow networks (default 9).
-- Use `--jobs` and `--max-per-host` to reduce concurrency against a host.
+- Use `--jobs` and `--max-per-host` to reduce concurrency against a host. If a server
+  hangs up on new connections, `gwz` waits and tries again a few times by itself.
 - To publish over HTTPS from a workspace cloned over SSH, switch its remotes as
   [Publication](Concepts.md#publication) describes.
 - For public repositories on github.com, gitlab.com, or bitbucket.org, clone or
@@ -170,10 +188,11 @@ Recovery:
 
 Two messages point at that remedy:
 
-- No usable SSH identity on a known host; the message ends with
-  `; for public repositories, retry with --url-scheme https or set GWZ_URL_SCHEME=https`.
-- `invalid or unknown remote ssh hostkey`; the message ends with
-  `; run ssh -T git@<host> once to record the host key, or retry with --url-scheme https`.
+- A sign-in over SSH that a known host refused, or for which there was no key.
+- A known host whose SSH host key is not accepted.
+
+Both end with
+`; for public repositories, retry with --url-scheme https or set GWZ_URL_SCHEME=https`.
 
 A URL on a known host that cannot be converted, such as one with a nonstandard
 port, an `http://` URL, or an empty path, is refused with

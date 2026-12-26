@@ -148,7 +148,7 @@ impl Fixture {
             &root,
         )
         .unwrap();
-        execute_invocation(&invocation).unwrap();
+        execute_invocation(&invocation, &Default::default()).unwrap();
         let invocation = parse_args_with_request_id(
             vec![
                 "--root".to_owned(),
@@ -163,7 +163,7 @@ impl Fixture {
             &root,
         )
         .unwrap();
-        execute_invocation(&invocation).unwrap();
+        execute_invocation(&invocation, &Default::default()).unwrap();
         Self { container }
     }
 

@@ -78,8 +78,8 @@ copy of that entry's `error`, field for field, so it names its repository in
 `member_id`, `member_path` and `target_kind` (`Member`, or `Root` for the
 workspace root). The member entries keep their own `error`. A script can read
 `errors` alone to learn which repositories failed and why. Abbreviated, a
-`Failed` fetch in which every remote refused; the root has no remote, so its
-row is `Noop`:
+`Failed` fetch in which no remote could be reached; the root has no remote, so
+its row is `Noop`:
 
 ```json
 {
@@ -92,7 +92,7 @@ row is `Noop`:
       "member_path": "app",
       "status": "Failed",
       "error": {
-        "code": "RemoteRejected",
+        "code": "RemoteUnreachable",
         "message": "member 'mem_app' at 'app': connection refused",
         "member_id": "mem_app",
         "member_path": "app",
@@ -106,7 +106,7 @@ row is `Noop`:
       "member_path": "lib",
       "status": "Failed",
       "error": {
-        "code": "RemoteRejected",
+        "code": "RemoteUnreachable",
         "message": "member 'mem_lib' at 'lib': connection refused",
         "member_id": "mem_lib",
         "member_path": "lib",
@@ -118,7 +118,7 @@ row is `Noop`:
   ],
   "errors": [
     {
-      "code": "RemoteRejected",
+      "code": "RemoteUnreachable",
       "message": "member 'mem_app' at 'app': connection refused",
       "member_id": "mem_app",
       "member_path": "app",
@@ -127,7 +127,7 @@ row is `Noop`:
       "record_context": null
     },
     {
-      "code": "RemoteRejected",
+      "code": "RemoteUnreachable",
       "message": "member 'mem_lib' at 'lib': connection refused",
       "member_id": "mem_lib",
       "member_path": "lib",
@@ -205,15 +205,25 @@ attempt. Each row has:
 - `repository_path`: the repository that made the attempt.
 - `remote`: the remote name used.
 - `operation`: `clone`, `fetch`, `push`, or `read_advertisement`.
-- `credential_method`: `unknown`, `file`, `agent`, or `helper`.
+- `credential_method`: `unknown`, `file`, `agent`, or `helper`. A password in the address is
+  `unknown`.
 - `selection_source`: `ambient`, `invocation_remote`, `invocation_default`, or
   `local_configuration`.
 - `credential_offered`: boolean.
 - `authenticated`: true, false, or null when no credential decision was
   observed.
 - `public_key_fingerprint`: string or null.
+- `connection`: null unless `--verbose` is given. Then, for a call over SSH, an object that
+  says how it was carried; still null for HTTPS and local remotes:
+  - `reused`: true if a connection was used that was already open. False too if no server was
+    reached; `opened` in the line for people counts such a call.
+  - `attempts`: how many connections were tried for this call, the one that was used included.
+  - `waiting_ms`, `connecting_ms`, `signing_in_ms`, `transferring_ms`: the time spent
+    waiting for a place under `--max-per-host` and before another try, connecting, signing
+    in, and talking to Git on the server.
 
-`--verbose` prints these rows as human lines.
+`--verbose` prints one human line for each remote of a repository, with the calls and their
+times added up. No row or line holds an address, a credential or text from the server.
 
 ## Commit Log Output
 
@@ -873,3 +883,40 @@ GWZ maps aggregate status to process exit codes:
 | `Rejected` | `2` |
 
 Argument parsing and top-level CLI construction errors also exit non-zero.
+
+After Ctrl-C, `gwz` ends as an interrupted program does: on Unix it dies of
+SIGINT, which a shell shows as `130`, and on Windows it exits `130`. If the
+Ctrl-C ended a `git commit` or `git tag` that `gwz` ran, there is still one whole
+answer first, with the error code `Cancelled` (`cancelled`, 79) for what was not
+done. At any other moment, or after a second Ctrl-C, `gwz` can end without an
+answer.
+
+### Ctrl-C while working with remotes
+
+This is for `clone`, `fetch`, `init`, `materialize`, `pull`, `push`, `repo clone`
+and `tag`.
+
+While any repository is being listed, fetched, cloned or pushed over HTTP or from a local
+path, Ctrl-C ends `gwz` at once, without an answer. **Repositories finished before that keep their result,
+but the workspace lock may not have them yet.** A clone that was in progress is left
+half done. To repair that:
+
+| Command | After such a Ctrl-C |
+| --- | --- |
+| `fetch`, `tag` | Run it again. |
+| `pull` | No repository was updated. Run it again. |
+| `push` | Some repositories may have been pushed. Run it again. |
+| `materialize` | Delete the directory of each half-done clone, then run the same command again. It gets the rest. If that command writes the lock, as `materialize --snapshot` does and a plain one does not, the lock then has all of them. |
+| `clone` | Delete the directory of each half-done member in the new workspace and run `gwz materialize` there. If there is no `gwz.conf` in it yet, delete the new workspace and clone again. |
+| `init`, `repo clone` | Nothing was recorded. Delete the directories it made and run it again. For `init` in a new directory, that is this directory with the `.git` and `.gwz` in it: left there, it would be taken for a source. |
+
+A half-done clone has a `.git` and usually no files, and `materialize` says "object
+not found" for it. `gwz status` shows where the repositories and the lock differ. If
+Git then complains about a file `*.lock`, delete that when no Git program works there.
+
+While `gwz` works over SSH or between repositories, or waits only for a credential
+helper, Ctrl-C ends the connections and the helper and starts no other repository. `gwz` records and reports
+what is finished, and gives the rest the code `Cancelled`. It does not cut the
+writing of the manifest and the lock short. An `init` that has finished no source yet
+records nothing: see the table above before you run it again. With some finished, add the
+others with `gwz repo clone`. A second Ctrl-C ends `gwz` at once.

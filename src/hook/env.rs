@@ -13,7 +13,13 @@
 //! scaffolding, not user configuration).
 
 use std::path::{Path, PathBuf};
+use std::process::Output;
 use std::time::{Duration, SystemTime};
+
+use gwz_connect::{CallContext, Cancel};
+use gwz_process::Program;
+
+use crate::interrupt::unheard;
 
 /// What the destination's parent filesystem does with a block-sharing copy
 /// (D6). `fs_type` is lowercase and best effort; an unknown filesystem is
@@ -41,10 +47,17 @@ pub(crate) trait HookEnv {
     fn home_dir(&self) -> Option<PathBuf>;
     /// One line of hook stderr. Never stdout: stdout carries the path alone.
     fn warn(&self, line: &str);
+    /// The call of a program that Ctrl-C ends before the hook ends.
+    fn call(&self) -> CallContext {
+        unheard()
+    }
 }
 
 /// The production environment.
-pub(crate) struct SystemEnv;
+#[derive(Default)]
+pub(crate) struct SystemEnv {
+    pub(crate) cancel: Cancel,
+}
 
 impl HookEnv for SystemEnv {
     fn now(&self) -> SystemTime {
@@ -73,6 +86,10 @@ impl HookEnv for SystemEnv {
 
     fn warn(&self, line: &str) {
         eprintln!("{line}");
+    }
+
+    fn call(&self) -> CallContext {
+        CallContext::new(self.cancel.clone(), None)
     }
 }
 
@@ -134,16 +151,20 @@ pub(crate) fn table_per_file_micros(probe: &ShareProbe) -> u64 {
     }
 }
 
+/// Runs a program that answers a question, and `None` if it cannot be run.
+fn output(program: Program) -> Option<Output> {
+    program.run(&unheard(), gwz_core::git::OUTPUT_LIMIT).ok()
+}
+
 // The platform-bound helpers. Each is a whole module with an explicit
 // boundary, so a condition can never silently transfer to a neighbouring
 // declaration.
 
 #[cfg(unix)]
 mod platform {
-    use super::{PROBE_BYTES, PROBE_SHARE_CEILING, ShareProbe};
+    use super::{PROBE_BYTES, PROBE_SHARE_CEILING, Program, ShareProbe, output};
     use std::io::Write;
     use std::path::{Path, PathBuf};
-    use std::process::Command;
 
     pub(super) fn home_dir() -> Option<PathBuf> {
         std::env::var_os("HOME")
@@ -154,7 +175,7 @@ mod platform {
     /// `df -Pk` is POSIX: a header, then one line whose fourth field is the
     /// available 1024-byte blocks and whose first is the device.
     fn df(dir: &Path) -> Option<(String, u64)> {
-        let output = Command::new("df").arg("-Pk").arg(dir).output().ok()?;
+        let output = output(Program::new("df").arg("-Pk").arg(dir))?;
         if !output.status.success() {
             return None;
         }
@@ -175,12 +196,7 @@ mod platform {
     fn filesystem_type(dir: &Path) -> Option<String> {
         // GNU coreutils answers directly; the BSD `stat` does not, so macOS
         // reads the mount table instead.
-        if let Ok(output) = Command::new("stat")
-            .arg("-f")
-            .arg("-c")
-            .arg("%T")
-            .arg(dir)
-            .output()
+        if let Some(output) = output(Program::new("stat").args(["-f", "-c", "%T"]).arg(dir))
             && output.status.success()
         {
             let value = String::from_utf8_lossy(&output.stdout)
@@ -191,7 +207,7 @@ mod platform {
             }
         }
         let device = df(dir)?.0;
-        let output = Command::new("mount").output().ok()?;
+        let output = output(Program::new("mount"))?;
         let text = String::from_utf8_lossy(&output.stdout).into_owned();
         for line in text.lines() {
             if line.starts_with(&device)
@@ -208,17 +224,13 @@ mod platform {
     }
 
     fn reflink(source: &Path, destination: &Path) -> bool {
-        let mut command = Command::new("cp");
-        if cfg!(target_vendor = "apple") {
-            command.arg("-c");
+        let clone = if cfg!(target_vendor = "apple") {
+            "-c"
         } else {
-            command.arg("--reflink=always");
-        }
-        command
-            .arg(source)
-            .arg(destination)
-            .status()
-            .is_ok_and(|status| status.success())
+            "--reflink=always"
+        };
+        output(Program::new("cp").arg(clone).arg(source).arg(destination))
+            .is_some_and(|output| output.status.success())
     }
 
     /// D6's probe: write one 64 MB file at the destination's parent, clone
@@ -270,9 +282,8 @@ mod platform {
 
 #[cfg(not(unix))]
 mod platform {
-    use super::ShareProbe;
+    use super::{Program, ShareProbe, output};
     use std::path::{Path, PathBuf};
-    use std::process::Command;
 
     pub(super) fn home_dir() -> Option<PathBuf> {
         std::env::var_os("USERPROFILE")
@@ -283,12 +294,7 @@ mod platform {
     /// `fsutil volume diskfree` prints the free bytes of the volume holding
     /// the path. S5.1 verifies this on the Windows host (D11).
     pub(super) fn free_bytes(dir: &Path) -> Option<u64> {
-        let output = Command::new("fsutil")
-            .arg("volume")
-            .arg("diskfree")
-            .arg(dir)
-            .output()
-            .ok()?;
+        let output = output(Program::new("fsutil").args(["volume", "diskfree"]).arg(dir))?;
         if !output.status.success() {
             return None;
         }

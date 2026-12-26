@@ -739,6 +739,65 @@ pub(crate) fn init_directory_operand_refuses_root() {
     assert!(error.message.contains("--root"), "{}", error.message);
 }
 
+/// The text rule is 1.0.21's on every platform: these operands, none of which
+/// exists on disk, keep their answer.
+#[test]
+pub(crate) fn init_operand_is_read_as_in_1_0_21() {
+    let temp = TempDir::new("init-operand-text");
+    let base = temp.path().to_path_buf();
+    let directories = [
+        "a:b",
+        "u:pw@h.invalid:r",
+        "dir\\a:b",
+        "x::y",
+        "[::1:r",
+        "[::1]:r",
+        ":r",
+        "C:/work/foo",
+        "C:\\work\\foo",
+        "\\\\?\\C:\\r",
+        "CORP\\alice@h.invalid:repo.git",
+        "./foo:bar",
+        "dir/a:b",
+        "missing",
+        "",
+    ];
+    let sources = [
+        "git@h.invalid:o/r",
+        "h.invalid:o/r",
+        "@h.invalid:r",
+        "git@[2001:db8::1]:o/r",
+        "[h.invalid:2222]:r",
+        "file:r",
+        "file:/srv/r",
+        "hg::https://h.invalid/r",
+        "h.invalid::r",
+        "-oProxyCommand=x:r",
+        "https://",
+        "https://h.invalid/r",
+        "ftp://h.invalid/r",
+        "://h.invalid/r",
+    ];
+    let wrong: Vec<_> = directories
+        .iter()
+        .map(|operand| (*operand, false))
+        .chain(sources.iter().map(|operand| (*operand, true)))
+        .filter(|(operand, source)| crate::is_init_source(operand, &base) != *source)
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "(operand, is a source in 1.0.21): {wrong:?}"
+    );
+}
+
+/// On Windows, `gwz clone C://work/r` needs no directory operand.
+#[test]
+pub(crate) fn drive_path_with_two_slashes_names_a_folder() {
+    if cfg!(windows) {
+        assert_eq!(crate::repo_name_from_url("C://work/r").unwrap(), "r");
+    }
+}
+
 #[test]
 pub(crate) fn init_existing_local_repository_is_a_source() {
     let temp = TempDir::new("init-operand");

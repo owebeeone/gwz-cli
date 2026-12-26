@@ -1,0 +1,251 @@
+//! What a Ctrl-C does to `gwz`.
+//!
+//! | While this runs | Ctrl-C |
+//! |---|---|
+//! | `git commit`, `git tag`, `git worktree add` | ends it; `gwz` reports what it has done, then ends |
+//! | libgit2, at work with a remote that is not reached over SSH | ends `gwz` at once, and any helper with it: nothing else can stop libgit2 |
+//! | another part of `fetch`, `pull`, `clone`, `push`, `tag`, `materialize`, `repo clone`, `init` with sources | ends a credential helper or a connection over SSH; no other repository is started; `gwz` records and reports what it has done, then ends |
+//! | a pager, a `gwz forall` command | is the program's to act on; `gwz` waits for it, then ends |
+//! | anything else | ends `gwz` at once, and any quiet program with it |
+//!
+//! The manifest, the lock and their marker are never written while libgit2 works
+//! with a remote, so in those commands a first Ctrl-C does not cut that short.
+//!
+//! A second Ctrl-C ends `gwz` at once, except in the second (`GRACE` in
+//! `gwz-process`) that an ended `git commit` gets with its hooks: they still have
+//! the terminal, so it may reach only them. A `gwz` started with SIGINT ignored, as
+//! in the background of a script, goes on ignoring it.
+
+use std::io::{IsTerminal, Write};
+use std::path::PathBuf;
+use std::process::ExitStatus;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use gwz_connect::{CallContext, Cancel, CancelGuard, Connector};
+use gwz_core::git::{Git2Backend, SharedTerminal};
+use gwz_ssh::{Settings, Ssh};
+
+/// The Ctrl-C of this run, and the terminal that the programs it can end use.
+/// Made once, where the program starts, and lent to whoever starts programs.
+#[derive(Default)]
+pub(crate) struct Interrupt {
+    cancel: Cancel,
+    /// None in the background of a script. The shell starts such a job in the
+    /// script's own process group, with SIGINT ignored and nothing to read. If
+    /// its programs got the terminal, the script would lose the keyboard, and
+    /// with it the Ctrl-C.
+    terminal: Option<SharedTerminal>,
+    /// Whether a Ctrl-C reached `gwz` itself. One typed while a program has the
+    /// terminal reaches only that program, and `gwz-process` cancels.
+    received: Arc<AtomicBool>,
+    /// What reaches remotes over SSH, for the whole run: its operations share the
+    /// connections.
+    connector: Option<Arc<dyn Connector>>,
+    home: Option<PathBuf>,
+}
+
+impl Interrupt {
+    /// Installs the handler. The default action stands if that fails, which it
+    /// does when SIGINT is ignored.
+    pub(crate) fn listen() -> Self {
+        let mut interrupt = Self::default();
+        let cancel = interrupt.cancel.clone();
+        let received = Arc::clone(&interrupt.received);
+        let handler = move || {
+            // Whoever starts a program registers a callback first, and looks at
+            // the signal after that. So if nobody was waiting, no such program
+            // is running, and one that is about to start will not: ending here
+            // leaves none behind. Otherwise the main thread has a program to
+            // see out, and ends the process afterwards.
+            if platform::is_second(&cancel, &received) || !cancel.cancel() {
+                platform::end(false);
+            }
+        };
+        let heard = ctrlc::try_set_handler(handler).is_ok();
+        if heard {
+            platform::note_signals(&interrupt.received);
+        }
+        if heard || std::io::stdin().is_terminal() {
+            interrupt.terminal = Some(SharedTerminal::default());
+        }
+        interrupt
+    }
+
+    /// Has every backend made from now on reach remotes over SSH, by `settings` unless
+    /// there is another `connector`. Without either such an address is refused.
+    pub(crate) fn reach_remotes(
+        &mut self,
+        connector: Option<Arc<dyn Connector>>,
+        settings: Option<Settings>,
+    ) {
+        self.home = settings.as_ref().map(|settings| settings.home.clone());
+        let own = || Some(Arc::new(Ssh::new(settings?)) as Arc<dyn Connector>);
+        self.connector = connector.or_else(own);
+    }
+
+    /// A backend whose programs this Ctrl-C ends, and `gwz` itself if libgit2 is
+    /// at work with a remote that no connector serves.
+    pub(crate) fn backend(&self) -> Git2Backend {
+        let [received, come] = [(); 2].map(|()| Arc::clone(&self.received));
+        let mut backend = Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone())
+            .ending_process_with(
+                move || platform::end(!received.load(Ordering::SeqCst)),
+                move || come.load(Ordering::SeqCst),
+            );
+        if let Some(home) = &self.home {
+            backend = backend.with_home(home.clone());
+        }
+        match &self.connector {
+            Some(connector) => backend.reaching_remotes_through(Arc::clone(connector)),
+            None => backend,
+        }
+    }
+
+    /// For the calls to remotes that this Ctrl-C ends.
+    pub(crate) fn call(&self) -> CallContext {
+        CallContext::new(self.cancel.clone(), None)
+    }
+
+    pub(crate) fn cancel(&self) -> &Cancel {
+        &self.cancel
+    }
+
+    /// For a program that is given the terminal to itself. While the answer
+    /// lives, a Ctrl-C is left to the program, and `gwz` waits.
+    pub(crate) fn wait_out(&self) -> Waiting {
+        Waiting {
+            _guard: self.cancel.on_cancel(|| {}),
+            call: self.call(),
+            received: Arc::clone(&self.received),
+        }
+    }
+
+    /// Ends the process: with `code`, or after a Ctrl-C as one that died of it,
+    /// also when the handler has not run yet.
+    pub(crate) fn exit(&self, code: i32) -> ! {
+        let received = self.received.load(Ordering::SeqCst);
+        if received || self.cancel.is_cancelled() {
+            let _ = std::io::stdout().flush();
+            platform::end(!received);
+        }
+        std::process::exit(code)
+    }
+}
+
+/// See [`Interrupt::wait_out`].
+pub(crate) struct Waiting {
+    pub(crate) call: CallContext,
+    received: Arc<AtomicBool>,
+    _guard: CancelGuard,
+}
+
+impl Waiting {
+    /// To be called when the program has ended. The Ctrl-C that ended it has
+    /// reached `gwz` as well, but the handler runs on a thread of its own and
+    /// may be a moment behind; this waits for it.
+    pub(crate) fn ended(&self, status: ExitStatus) {
+        if platform::may_be_ending(&self.received, status) {
+            let _ = self.call.wait_until(Instant::now() + HANDLER);
+        }
+    }
+}
+
+/// Far longer than the handler takes. On Windows a failed program costs this.
+const HANDLER: Duration = Duration::from_millis(100);
+
+/// The call of a quiet program that no Ctrl-C ends by itself: `gwz` ends at
+/// once, and the program with it.
+pub(crate) fn unheard() -> CallContext {
+    CallContext::new(Cancel::new(), None)
+}
+
+#[cfg(unix)]
+mod platform {
+    use super::{Arc, AtomicBool, Cancel, ExitStatus, Ordering};
+    use rustix::process::{Signal, kill_current_process_group};
+    use signal_hook::consts::SIGINT;
+    use signal_hook::flag;
+    use signal_hook::low_level::emulate_default_handler;
+
+    /// Sets `received` as soon as the signal comes, before the handler runs.
+    pub(super) fn note_signals(received: &Arc<AtomicBool>) {
+        let _ = flag::register(SIGINT, Arc::clone(received));
+    }
+
+    /// The first one may have reached only the program with the terminal. `ctrlc`
+    /// can get here before the signal is noted.
+    pub(super) fn is_second(cancel: &Cancel, received: &AtomicBool) -> bool {
+        received.store(true, Ordering::SeqCst);
+        cancel.is_cancelled()
+    }
+
+    pub(super) fn may_be_ending(received: &AtomicBool, _status: ExitStatus) -> bool {
+        received.load(Ordering::SeqCst)
+    }
+
+    /// Dies of SIGINT, which a shell must see to stop a script.
+    ///
+    /// The shell must also have had the signal itself. The terminal sends it to
+    /// the whole foreground group, but a program that `gwz` lends the terminal
+    /// to is a group of its own. `tell_group` passes it on to the group that
+    /// would have had it: the script, and what `gwz` is in a pipeline with.
+    pub(super) fn end(tell_group: bool) -> ! {
+        if tell_group {
+            let _ = kill_current_process_group(Signal::INT);
+        }
+        let _ = emulate_default_handler(SIGINT);
+        std::process::exit(130)
+    }
+}
+
+#[cfg(not(unix))]
+mod platform {
+    use super::{Arc, AtomicBool, Cancel, ExitStatus, Ordering};
+
+    pub(super) fn note_signals(_received: &Arc<AtomicBool>) {}
+
+    /// `gwz` can see its program die of a Ctrl-C, and cancel, before the same
+    /// Ctrl-C gets here.
+    pub(super) fn is_second(_cancel: &Cancel, received: &AtomicBool) -> bool {
+        received.swap(true, Ordering::SeqCst)
+    }
+
+    pub(super) fn may_be_ending(_received: &AtomicBool, status: ExitStatus) -> bool {
+        !status.success()
+    }
+
+    /// Everything on a console gets its Ctrl-C, the shell included.
+    pub(super) fn end(_tell_group: bool) -> ! {
+        std::process::exit(130)
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
+    use std::process::Command;
+
+    use super::*;
+
+    /// The signal is noted at once, and the handler, which cancels, runs later. The
+    /// test runs itself again as the program that ends.
+    #[test]
+    fn a_signal_whose_handler_has_not_run_yet_still_ends_the_process_as_interrupted() {
+        const VARIABLE: &str = "GWZ_TEST_EXIT_AFTER_SIGNAL";
+        if std::env::var_os(VARIABLE).is_some() {
+            let interrupt = Interrupt::default();
+            interrupt.received.store(true, Ordering::SeqCst);
+            interrupt.exit(1);
+        }
+        let name = std::thread::current().name().unwrap().to_owned();
+        let status = Command::new(std::env::current_exe().unwrap())
+            .args([&name, "--exact"])
+            .env(VARIABLE, "1")
+            .process_group(0)
+            .status()
+            .unwrap();
+        assert_eq!(status.signal(), Some(signal_hook::consts::SIGINT));
+    }
+}

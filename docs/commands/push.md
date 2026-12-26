@@ -78,6 +78,11 @@ gwz push --check-remotes
 - Use `gwz tag --push` for tag push workflows.
 - Network behavior is controlled by global options such as `--jobs`,
   `--max-per-host`, `--progress-interval`, and `--ssh-timeout`.
+- Ctrl-C while a repository is being pushed ends `gwz`: over SSH with a report, over HTTP
+  or to a local path at once and without one. What
+  was pushed stays, and the push in progress may or may not have arrived. Running
+  the same `gwz push` again does the rest. See
+  [Ctrl-C while working with remotes](../MachineOutput.md#ctrl-c-while-working-with-remotes).
 
 ## Publication and authentication
 
@@ -108,7 +113,8 @@ gwz --remote-identity "origin=$HOME/.ssh/project_key" push
 ```
 
 A selected file does not fall back to another agent identity if it fails.
-Exact encrypted-agent key selection is unsupported. File selection does not
+For a key with a passphrase, name its `.pub` file, and the agent signs with that
+key; see [SSH identity configuration](auth.md). File selection does not
 grant access: the destination must authorize that key. Use `--ssh-timeout` to
 bound stalled SSH reads; setting it to zero disables that timeout.
 

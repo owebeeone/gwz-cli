@@ -238,6 +238,10 @@ jobs:
           echo "OBSERVED_CLI_SHA=$observed_cli" >> "$GITHUB_ENV"
           echo "OBSERVED_CORE_SHA=$observed_core" >> "$GITHUB_ENV"
 
+      - name: Check out gwz-crates and git2-rs beside them, as the CLI commit pins them
+        shell: bash
+        run: bash gwz-cli/.github/checkout-neighbours.sh
+
       - name: Install exact Rust toolchain
         shell: bash
         run: |

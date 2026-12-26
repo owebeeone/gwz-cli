@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::{Read, Write};
-use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -134,7 +134,8 @@ fn an_address_with_two_readings_of_its_host_is_refused_before_anything_is_sent()
         format!("http://2130706433:{port}/a.git"),
         format!("http://127.0.0.1.:{port}/a.git"),
     ] {
-        workspace.every_command_fails(&url, "read in more than one way");
+        // `clone` and `repo clone` refuse some of them earlier, in other words.
+        workspace.every_command_fails(&url, "InvalidRequest");
         assert_eq!(workspace.asked(), "", "{url}");
         assert!(asking.take().is_empty(), "{url}");
     }
@@ -282,20 +283,11 @@ fn a_public_repository_behind_a_redirect_to_another_host_works() {
     }
     assert_eq!(workspace.asked(), "");
     assert!(sent.lock().unwrap().iter().all(String::is_empty));
-    // Listing refs obeys the setting; so it did in 1.0.22, unlike the others.
+    // Every call obeys the setting, as plain Git. In 1.0.23 only listing refs did.
     let no = ["config", "--global", "http.followRedirects", "false"];
     workspace.git(workspace.temp.path(), &no);
-    let list = [
-        "--target",
-        "repos/app",
-        "tag",
-        "--list",
-        "--remote",
-        "origin",
-    ];
-    let output = workspace.gwz().args(list).output().unwrap();
-    assert!(text(&output).contains("cannot redirect from"), "{output:?}");
-    workspace.succeeds(&["fetch", "--target", "repos/app"]);
+    let url = format!("http://{}/app.git", old.address);
+    workspace.every_command_fails(&url, "cannot redirect from");
 }
 
 /// The helper signs in, for each command and form of address.
@@ -789,12 +781,15 @@ mod unix {
             .unwrap();
         assert!(made.success());
         let config = workspace.path("sshd_config");
+        let visits = Arc::new(Mutex::new(0));
+        let visit = Arc::clone(&visits);
         let settings = format!(
             "HostKey {key}\nUsePAM no\nStrictModes no\nPubkeyAuthentication no\n\
              PasswordAuthentication yes\nKbdInteractiveAuthentication no\nPidFile none\n"
         );
         fs::write(&config, settings).unwrap();
         let server = Server::new(move |stream| {
+            *visit.lock().unwrap() += 1;
             let mut session = Command::new(SSHD)
                 .args(["-i", "-f", &config])
                 .stdin(OwnedFd::from(stream.try_clone().unwrap()))
@@ -807,8 +802,15 @@ mod unix {
         let port = server.address.port();
         let public = fs::read_to_string(format!("{key}.pub")).unwrap();
         let host_key = public.split(' ').take(2).collect::<Vec<_>>().join(" ");
-        let known = ["127.0.0.1", "localhost", "0127.0.0.1"]
-            .map(|it| format!("[{it}]:{port} {host_key}\n"));
+        let names = [
+            "127.0.0.1",
+            "localhost",
+            "0127.0.0.1",
+            "github.com#.localhost",
+            "github.com?.localhost",
+            "ｇithub.localhost",
+        ];
+        let known = names.map(|it| format!("[{it}]:{port} {host_key}\n"));
         fs::write(workspace.path("home/.ssh/known_hosts"), known.concat()).unwrap();
 
         // The last one is asked about as it is written. Only macOS finds this server there.
@@ -818,10 +820,46 @@ mod unix {
         };
         for host in hosts {
             let url = format!("ssh://x@{host}:{port}/a.git");
-            workspace.every_command_fails(&url, "the server refused the credential");
+            workspace.every_command_fails(&url, "the server refused the password from");
             let hosts = lines(&workspace.asked(), "host=");
             assert_eq!(hosts, only(&format!("{host}:{port}")));
         }
+        // What the user sees of it says so too.
+        for (form, said) in [
+            (&["--json"][..], "\"credential_method\":\"helper\""),
+            (&[], "credential=helper"),
+        ] {
+            let fetch = [form, &["--verbose", "fetch", "--target", "repos/app"]].concat();
+            let answer = text(&workspace.gwz().args(fetch).output().unwrap());
+            let answer = answer.replace(": \"", ":\"");
+            assert!(answer.contains(said), "{answer}");
+        }
+        workspace.asked();
+        // A helper would take the start of these for the host.
+        *visits.lock().unwrap() = 0;
+        for url in [
+            format!("ssh://x@github.com#.localhost:{port}/a.git"),
+            format!("ssh://x@github.com?.localhost:{port}/a.git"),
+            format!("ssh://x@github.com%23.localhost:{port}/a.git"),
+            format!("ssh://x@github.com%3f.localhost:{port}/a.git"),
+            format!("ssh://x@github.com%2f.localhost:{port}/a.git"),
+            format!("[x@github.com#.localhost:{port}]:a.git"),
+            format!("[x:p@github.com/.localhost:{port}]:a.git"),
+        ] {
+            workspace.every_command_fails(&url, "an unusable host or user name");
+            assert_eq!(workspace.asked(), "", "{url}");
+        }
+        assert_eq!(*visits.lock().unwrap(), 0);
+        // Its letters stand for a plain name. Only macOS finds this server there, and not
+        // every version of it.
+        let url = format!("ssh://x@ｇithub.localhost:{port}/a.git");
+        let found = ("ｇithub.localhost", port).to_socket_addrs().is_ok();
+        let why = match cfg!(target_os = "macos") && found {
+            true => "the host cannot be told for certain from the address",
+            false => "",
+        };
+        workspace.every_command_fails(&url, why);
+        assert_eq!(workspace.asked(), "");
         for url in [
             format!("ssh://github.com#@localhost:{port}/a.git"),
             format!("ssh://github.com?@localhost:{port}/a.git"),
@@ -832,9 +870,14 @@ mod unix {
         }
         // Without a scheme.
         let url = format!("[x@localhost:{port}]:a.git");
-        workspace.every_command_fails(&url, "the server refused the credential");
-        assert_eq!(lines(&workspace.asked(), "host="), only("localhost"));
-        workspace.every_command_fails(&format!("[localhost:{port}]:a.git"), UNCLEAR);
-        assert_eq!(workspace.asked(), "");
+        workspace.every_command_fails(&url, "the server refused the password from");
+        let host = only(&format!("localhost:{port}"));
+        assert_eq!(lines(&workspace.asked(), "host="), host);
+        // Without a user name the one asked about is `git`.
+        let url = format!("[localhost:{port}]:a.git");
+        workspace.every_command_fails(&url, "the server refused the password from");
+        let asked = workspace.asked();
+        assert_eq!(lines(&asked, "host="), host);
+        assert_eq!(lines(&asked, "username="), only("git"));
     }
 }

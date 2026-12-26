@@ -1,8 +1,8 @@
 [package]
 name = "gwz"
-version = "1.0.23"
+version = "1.1.0"
 edition = "2024"
-license = "GPL-2.0-only"
+license = "GPL-2.0-or-later"
 rust-version = "1.95"
 description = "Command-line driver for GWZ multi-repository workspaces."
 repository = "https://github.com/owebeeone/gwz-cli"
@@ -27,6 +27,7 @@ include = [
   "/build_support/**",
   "/src/**",
   "/LICENSE",
+  "/LICENSE-GPL-3.0",
   "/README.md",
 ]
 
@@ -40,12 +41,35 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4", features = ["derive", "wrap_help"] }
 console = "0.16"
-gwz-core = "=1.0.23"
+ctrlc = "3.5"
+gwz-connect = { version = "0.1.0" }
+gwz-core = "=1.1.0"
+gwz-git-url = { version = "0.1.0" }
+gwz-process = { version = "0.1.0" }
+gwz-ssh = { version = "0.1.0" }
 serde_json = "1"
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.7", features = ["process"] }
+signal-hook = { version = "0.3", default-features = false }
+
 [dev-dependencies]
-git2 = "0.21"
+cfg-if = "1"
+gwz-connect-testkit = { version = "0.1.0" }
+git2 = { package = "gwz-git2", version = "=0.21.0" }
 sha2 = "0.10"
+
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"
+rustix = { version = "1.1.7", features = ["pty", "stdio"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_Threading",
+] }
 
 # The profile that 'dist' will build with
 [profile.dist]

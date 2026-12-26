@@ -14,8 +14,13 @@
 //! the taut-shape ProducerStop path (end the log stream, stop cleanly) — this is
 //! the pager-quit → ProducerStop path the plan calls out.
 
+use std::error::Error;
 use std::io::{self, Write};
-use std::process::{Child, Command, Stdio};
+
+use gwz_connect::Failure;
+use gwz_process::{Pager, Program};
+
+use crate::interrupt::{Interrupt, Waiting};
 
 /// Whether the client should attempt to launch a pager for this invocation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -83,7 +88,9 @@ pub(crate) enum SinkError {
 
 impl SinkError {
     fn from_io(error: io::Error) -> Self {
-        if error.kind() == io::ErrorKind::BrokenPipe {
+        // After a Ctrl-C the pager takes no more, and shows what it has.
+        let cancelled = error.get_ref().is_some_and(|inner| inner.is::<Failure>());
+        if cancelled || error.kind() == io::ErrorKind::BrokenPipe {
             SinkError::BrokenPipe
         } else {
             SinkError::Io(error)
@@ -92,10 +99,10 @@ impl SinkError {
 }
 
 /// Where assembled patch bytes are written: either a spawned pager's stdin or the
-/// process's stdout. Owns the pager child so the pump can wait on it at the end.
+/// process's stdout. Owns the pager so the pump can wait on it at the end.
 pub(crate) enum PatchSink {
-    /// A spawned pager and the handle to its stdin.
-    Pager { child: Child },
+    /// A spawned pager, which Ctrl-C is left to.
+    Pager { pager: Pager, waiting: Waiting },
     /// Direct to stdout.
     Stdout,
 }
@@ -107,11 +114,18 @@ impl PatchSink {
     pub(crate) fn open(
         decision: PagerDecision,
         pager_command: Option<String>,
+        interrupt: &Interrupt,
     ) -> Result<PatchSink, io::Error> {
         match (decision, pager_command) {
             (PagerDecision::Pager, Some(command)) => {
-                let child = spawn_pager(&command)?;
-                Ok(PatchSink::Pager { child })
+                let waiting = interrupt.wait_out();
+                let pager = pager_program(&command)
+                    .page(&waiting.call)
+                    .map_err(|error| {
+                        // The system's reason, where there is one.
+                        io::Error::other(error.source().unwrap_or(&error).to_string())
+                    })?;
+                Ok(PatchSink::Pager { pager, waiting })
             }
             // Pager wanted but resolved to no-pager (e.g. PAGER=cat), or Direct.
             _ => Ok(PatchSink::Stdout),
@@ -122,10 +136,7 @@ impl PatchSink {
     /// [`SinkError::BrokenPipe`].
     pub(crate) fn write_all(&mut self, bytes: &[u8]) -> Result<(), SinkError> {
         match self {
-            PatchSink::Pager { child } => {
-                let stdin = child.stdin.as_mut().ok_or(SinkError::BrokenPipe)?;
-                stdin.write_all(bytes).map_err(SinkError::from_io)
-            }
+            PatchSink::Pager { pager, .. } => pager.write_all(bytes).map_err(SinkError::from_io),
             PatchSink::Stdout => {
                 let mut out = io::stdout().lock();
                 out.write_all(bytes).map_err(SinkError::from_io)
@@ -137,10 +148,9 @@ impl PatchSink {
     /// once the output log is drained (or a ProducerStop was seen).
     pub(crate) fn finish(self) -> Result<(), io::Error> {
         match self {
-            PatchSink::Pager { mut child } => {
-                // Drop stdin so the pager sees EOF, then wait for it to quit.
-                drop(child.stdin.take());
-                child.wait()?;
+            // The pager sees the end of its input; then wait for it to quit.
+            PatchSink::Pager { pager, waiting } => {
+                waiting.ended(pager.finish()?);
                 Ok(())
             }
             PatchSink::Stdout => io::stdout().lock().flush(),
@@ -148,24 +158,19 @@ impl PatchSink {
     }
 }
 
-/// Spawn a pager command via the platform shell so `$GIT_PAGER`/`$PAGER` strings
+/// A pager command, run via the platform shell so `$GIT_PAGER`/`$PAGER` strings
 /// with arguments (e.g. `less -FRX`, `less -R`) work verbatim. `LESS`/`LV` are
 /// left to the user's environment; we set `LESS=FRX`-style flags inline in the
 /// default command instead.
-fn spawn_pager(command: &str) -> Result<Child, io::Error> {
-    let mut cmd = if cfg!(windows) {
-        let mut c = Command::new("cmd");
-        c.arg("/C").arg(command);
-        c
+fn pager_program(command: &str) -> Program {
+    let program = if cfg!(windows) {
+        Program::new("cmd").args(["/C", command])
     } else {
-        let mut c = Command::new("sh");
-        c.arg("-c").arg(command);
-        c
+        Program::new("sh").args(["-c", command])
     };
-    cmd.stdin(Stdio::piped());
     // Give `less` sane defaults if the user did not set LESS.
     if std::env::var_os("LESS").is_none() {
-        cmd.env("LESS", "FRX");
+        return program.env("LESS", "FRX");
     }
-    cmd.spawn()
+    program
 }

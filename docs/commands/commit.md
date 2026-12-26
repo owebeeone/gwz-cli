@@ -24,6 +24,41 @@ coalesces on. The marker artifact under `gwz.conf/markers/` is written only when
 the root is committed, so a marker is never left pending; pass
 `--no-commit-marker` to skip both the trailers and the marker for one commit.
 
+## Interruption And Failure
+
+`git commit`, its hooks and its signer may use the terminal, for a passphrase
+for example. They have it to themselves while they run:
+
+- `ssh-keygen` asks for its passphrase there even if `SSH_ASKPASS` is set, as
+  under plain `git commit`. Set `SSH_ASKPASS_REQUIRE=prefer` if nobody is at
+  the keyboard.
+- A program in the same pipeline that reads the keyboard meanwhile is stopped,
+  and `gwz` with it.
+- If a hook or signer asks something after Ctrl-Z and `bg`, the commit fails.
+
+In the background of a script (`gwz commit ... &`) the terminal stays with the
+script. A hook or signer that asks something there fails the commit, so use a
+signer that does not need to, such as one with an agent. `gwz` takes itself to
+be there when Ctrl-C is ignored and its input is not the terminal. So the same
+holds after `trap '' INT` with redirected input, and not for a background job
+given `</dev/tty`, which takes the terminal from the script.
+
+Ctrl-C ends the running `git commit` with its hook or signer, which have a
+second to put back what they changed. During that second another Ctrl-C may go
+unnoticed, or end `gwz` and leave a hook running that ignores it. That
+repository gets no commit, and the ones after it are not started. A failure in one repository, such as a hook that
+refuses, also stops the command there.
+
+Repositories committed before that stay committed, and the error names them. If
+it says that the workspace lock was not updated, run `gwz capture`: it records
+the new commits in `gwz.conf` and stages the change for the next root commit.
+Running the same `gwz commit` again commits the rest and updates the lock too.
+
+A Ctrl-C at another moment of a commit ends `gwz` at once, without that report. If it came
+while the lock was written, `gwz capture` can then refuse with "hand edits
+detected"; `gwz init --update --force` repairs that. See
+[Exit Codes](../MachineOutput.md#exit-codes) for the exit status.
+
 ## Options
 
 | Option | Meaning |

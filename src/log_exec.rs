@@ -301,7 +301,15 @@ pub(crate) fn exit_code_for_log_error(error: &CliError) -> i32 {
             | gwz_core::model::ErrorCode::InternalError
             | gwz_core::model::ErrorCode::GitCommandFailed
             | gwz_core::model::ErrorCode::ExternalToolMissing
-            | gwz_core::model::ErrorCode::RemoteRejected,
+            | gwz_core::model::ErrorCode::RemoteRejected
+            | gwz_core::model::ErrorCode::RemoteUnreachable
+            | gwz_core::model::ErrorCode::RemoteTimedOut
+            | gwz_core::model::ErrorCode::ConnectionLost
+            | gwz_core::model::ErrorCode::SignInRefused
+            | gwz_core::model::ErrorCode::ServerIdentityRefused
+            | gwz_core::model::ErrorCode::RemoteProtocolError
+            | gwz_core::model::ErrorCode::Cancelled
+            | gwz_core::model::ErrorCode::RemoteBusy,
         )
         | None => 1,
         Some(_) => 2,

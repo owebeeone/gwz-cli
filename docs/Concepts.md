@@ -127,8 +127,9 @@ driver-selected
 The default policy is fast-forward only.
 
 Network operations are bounded by `--jobs <n>` across the whole operation and
-`--max-per-host <n>` per remote host. `--ssh-timeout <secs>` bounds stalled
-SSH/network reads; `0` disables the timeout.
+`--max-per-host <n>` (default 32) per remote host. Over SSH, the repositories on
+one host share that many connections at most. `--ssh-timeout <secs>` bounds
+stalled SSH/network reads; `0` disables the timeout.
 
 On `clone` and `materialize`, `--url-scheme <manifest|ssh|https>` chooses the
 URL form used for repositories this operation clones on the known hosts

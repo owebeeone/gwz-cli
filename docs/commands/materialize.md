@@ -73,3 +73,7 @@ gwz --force materialize --tag v0.9.0
 - Use `--dry-run` to preview planned member changes.
 - Use `--partial` only when it is acceptable for some selected members to move
   while others fail.
+- After Ctrl-C the finished members stay, but a target that updates the lock, such
+  as a snapshot, may not have recorded them yet. Delete the directory of each
+  member that was still being cloned, then run the same command again. See
+  [Ctrl-C while working with remotes](../MachineOutput.md#ctrl-c-while-working-with-remotes).

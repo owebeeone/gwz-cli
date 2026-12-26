@@ -28,6 +28,7 @@ mod hook_help;
 mod impl_from_syncarg_for_gwz_core_syncbehavior;
 mod init_after;
 mod init_long;
+mod interrupt;
 mod local_after;
 mod local_list_render;
 mod local_long;
@@ -154,7 +155,11 @@ pub(crate) use url_scheme_arg::*;
 
 pub use cli_reference::cli_reference_markdown;
 
-pub fn run() {
+/// Runs the command that the arguments of this process name, and ends the process
+/// unless it succeeds. Remotes over SSH are reached through GWZ's own connector, or
+/// through `connector` in its place, with whatever else that serves.
+pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
+    let mut interrupt = interrupt::Interrupt::listen();
     let mut args = std::env::args_os().skip(1);
     if args.next().as_deref() == Some(std::ffi::OsStr::new("--build-info")) && args.next().is_none()
     {
@@ -170,9 +175,8 @@ pub fn run() {
         }
         Err(error) => error.exit(),
     };
-    // Bound stalled SSH/network reads (libssh2 has no timeout by default, so a missing
-    // ssh-agent identity or unreachable host would hang forever). Set once, before any
-    // operation spawns threads. `--ssh-timeout` is in seconds (0 disables); default 9s.
+    // Bound stalled network reads. Set once, before any operation spawns threads.
+    // `--ssh-timeout` is in seconds (0 disables); default 9s.
     let ssh_timeout_ms = cli
         .global
         .ssh_timeout
@@ -180,6 +184,10 @@ pub fn run() {
             seconds.saturating_mul(1000).clamp(0, i32::MAX as i64) as i32
         });
     gwz_core::git::set_server_timeout_ms(ssh_timeout_ms);
+    interrupt.reach_remotes(
+        connector,
+        gwz_ssh::Settings::from_environment(gwz_core::git::server_silence()),
+    );
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => {
@@ -198,8 +206,9 @@ pub fn run() {
                     invocation.output,
                     invocation.start_dir.as_path(),
                     new_operation_id(),
+                    &interrupt,
                 ) {
-                    Ok(exit) => std::process::exit(exit.code),
+                    Ok(exit) => interrupt.exit(exit.code),
                     Err(error) => {
                         match invocation.output {
                             OutputMode::Json | OutputMode::Jsonl => {
@@ -212,7 +221,7 @@ pub fn run() {
                                 );
                             }
                         }
-                        std::process::exit(1);
+                        interrupt.exit(1);
                     }
                 }
             }
@@ -220,10 +229,14 @@ pub fn run() {
             // on stdin, one line of stdout, one line of stderr and the exit
             // code Claude reads (D1).
             if let CliRequest::Hook(hook) = &invocation.request {
-                std::process::exit(hook_exec::run_hook(hook, invocation.start_dir.as_path()));
+                interrupt.exit(hook_exec::run_hook(
+                    hook,
+                    invocation.start_dir.as_path(),
+                    &interrupt,
+                ));
             }
             if let CliRequest::ClaudeCodeSetup(setup) = &invocation.request {
-                std::process::exit(hook_exec::run_claude_code_setup(
+                interrupt.exit(hook_exec::run_claude_code_setup(
                     setup,
                     invocation.start_dir.as_path(),
                 ));
@@ -238,21 +251,21 @@ pub fn run() {
                     invocation.start_dir.as_path(),
                     new_operation_id(),
                 ) {
-                    Ok(exit) => std::process::exit(exit.code),
+                    Ok(exit) => interrupt.exit(exit.code),
                     Err(error) => {
                         let exit = exit_code_for_log_error(&error);
                         match invocation.output {
                             OutputMode::Json | OutputMode::Jsonl => {
                                 let mut stdout = std::io::stdout().lock();
                                 match write_log_machine_error(&error, &mut stdout) {
-                                    Ok(write_exit) => std::process::exit(write_exit.code),
+                                    Ok(write_exit) => interrupt.exit(write_exit.code),
                                     Err(write_error) => {
                                         eprintln!(
                                             "gwz: {}",
                                             write_error
                                                 .human_message_with_transport(invocation.verbose)
                                         );
-                                        std::process::exit(1);
+                                        interrupt.exit(1);
                                     }
                                 }
                             }
@@ -263,12 +276,15 @@ pub fn run() {
                                 );
                             }
                         }
-                        std::process::exit(exit);
+                        interrupt.exit(exit);
                     }
                 }
             }
-            match execute_invocation(&invocation) {
-                Ok(response) => {
+            match execute_invocation(&invocation, &interrupt) {
+                Ok(mut response) => {
+                    if !invocation.verbose {
+                        drop_connections(&mut response.envelope.meta);
+                    }
                     let rendered = render_response_with_transport(
                         &response,
                         invocation.output,
@@ -277,9 +293,14 @@ pub fn run() {
                     if !rendered.is_empty() {
                         println!("{rendered}");
                     }
-                    std::process::exit(exit_code_for_response(&response.envelope));
+                    interrupt.exit(exit_code_for_response(&response.envelope));
                 }
-                Err(error) => {
+                Err(mut error) => {
+                    if let Some(meta) = &mut error.response_meta
+                        && !invocation.verbose
+                    {
+                        drop_connections(meta);
+                    }
                     // F9: structured machine output keeps errors on the same channel
                     // and shape as success; human/porcelain stay on stderr.
                     match invocation.output {
@@ -293,13 +314,13 @@ pub fn run() {
                             );
                         }
                     }
-                    std::process::exit(1);
+                    interrupt.exit(1);
                 }
             }
         }
         Err(error) => {
             eprintln!("gwz: {}", error.human_message());
-            std::process::exit(2);
+            interrupt.exit(2);
         }
     }
 }

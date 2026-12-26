@@ -27,6 +27,7 @@ use gwz_core::diff::{DiffLogRegistry, LogReadRequest, LogReadState};
 use gwz_core::{DiffManifestResponse, DiffOutputRecord, DiffOutputRecordKind};
 
 use crate::diffargs::DiffInvocation;
+use crate::interrupt::Interrupt;
 use crate::pager::{self, PagerContext, PagerDecision, PatchSink, SinkError};
 use crate::{CliError, OutputMode};
 
@@ -46,6 +47,7 @@ pub(crate) fn run_diff(
     output: OutputMode,
     start: &std::path::Path,
     operation_id: String,
+    interrupt: &Interrupt,
 ) -> Result<DiffExit, CliError> {
     let registry = DiffLogRegistry::new();
 
@@ -140,7 +142,7 @@ pub(crate) fn run_diff(
             null_terminated,
         );
         // These text formats are small; page them like patch output on a TTY.
-        pump_bytes_to_sink(invocation, output, &text)?;
+        pump_bytes_to_sink(invocation, output, &text, interrupt)?;
         drain_join(worker, &registry, None, None);
         return Ok(DiffExit {
             code: exit_status(invocation, has_differences),
@@ -157,8 +159,8 @@ pub(crate) fn run_diff(
         ),
         PagerDecision::Direct => None,
     };
-    let mut sink =
-        PatchSink::open(decision, pager_command).map_err(|err| CliError::new(err.to_string()))?;
+    let mut sink = PatchSink::open(decision, pager_command, interrupt)
+        .map_err(|err| CliError::new(err.to_string()))?;
 
     let stop_reason = stream_patch_log(&registry, &log_id, &mut sink);
 
@@ -334,6 +336,7 @@ fn pump_bytes_to_sink(
     invocation: &DiffInvocation,
     output: OutputMode,
     bytes: &[u8],
+    interrupt: &Interrupt,
 ) -> Result<(), CliError> {
     let decision = pager_decision(invocation, output);
     let pager_command = match decision {
@@ -343,8 +346,8 @@ fn pump_bytes_to_sink(
         ),
         PagerDecision::Direct => None,
     };
-    let mut sink =
-        PatchSink::open(decision, pager_command).map_err(|err| CliError::new(err.to_string()))?;
+    let mut sink = PatchSink::open(decision, pager_command, interrupt)
+        .map_err(|err| CliError::new(err.to_string()))?;
     match sink.write_all(bytes) {
         Ok(()) | Err(SinkError::BrokenPipe) => {}
         Err(SinkError::Io(err)) => return Err(CliError::new(err.to_string())),

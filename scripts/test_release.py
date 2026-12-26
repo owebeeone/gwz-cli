@@ -7,9 +7,11 @@ crates.io instead of the git tag it used through 1.0.11. What decides whether a 
 ahead is checked here without a network, a git repository or a cargo:
 
 - `reconcile_cargo_toml`, over copies of this repository's own Cargo.toml and BUILD.bazel with
-  the gwz-core line set to each shape a release branch can hold: the old git + tag pin
-  (migrated once), the registry pin (moved to the new version, or left alone when current), and
-  the shapes the script must refuse.
+  the gwz-core line set to each shape a merge can leave: the old git + tag pin, main's path,
+  the registry pin (moved to the new version, or left alone when current), and the shapes the
+  script must refuse. The crates of gwz-crates and git2-rs end on their version alone.
+- `verify_neighbours_published`, against a stand-in index on this machine, and `do_merge`, in
+  a repository of its own.
 - `verify_locked_registry_pin`, over synthetic Cargo.lock files: a passing lock, a git-sourced
   core, a wrong version, a missing checksum, the workspace path core, two cores, and internal
   crates from somewhere other than crates.io.
@@ -27,10 +29,15 @@ helpers directly, assert on what an operator would read. Python 3.10 or later:
 from __future__ import annotations
 
 import contextlib
+import functools
+import http.server
 import importlib.util
 import io
+import json
 import re
+import subprocess
 import tempfile
+import threading
 import unittest
 import urllib.error
 from pathlib import Path
@@ -63,7 +70,7 @@ def make_worktree(parent: Path, dependency: str, *, version: str = "1.0.11") -> 
     manifest = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
     if manifest.count(MAIN_DEPENDENCY) != 1:
         raise AssertionError(f"Cargo.toml on main no longer carries `{MAIN_DEPENDENCY}` once")
-    manifest = manifest.replace(MAIN_DEPENDENCY, dependency)
+    manifest = release.neighbours.registry_form(manifest).replace(MAIN_DEPENDENCY, dependency)
     manifest, count = re.subn(
         r'^version = "[^"]*"', f'version = "{version}"', manifest, count=1, flags=re.M
     )
@@ -121,6 +128,27 @@ CLAP = lock_entry("clap", "4.5.48", dependencies=("clap_builder",))
 CLI = lock_entry("gwz", "1.0.12", source=None, checksum=None, dependencies=("clap", "gwz-core"))
 CORE = lock_entry("gwz-core", "1.0.12", dependencies=("gwz-family-model", "gwz-repo-contract"))
 INTERNALS = (lock_entry("gwz-family-model", "0.0.3"), lock_entry("gwz-repo-contract", "0.0.3"))
+
+
+@contextlib.contextmanager
+def stand_in_index(parent: Path, crates: dict[str, dict[str, bool]]):
+    """An index on this machine: crate -> version -> whether it was withdrawn."""
+    root = Path(tempfile.mkdtemp(dir=parent))
+    for name, versions in crates.items():
+        file = root / name[:2] / name[2:4] / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        lines = [json.dumps({"name": name, "vers": v, "yanked": y}) for v, y in versions.items()]
+        file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_args) -> None:
+            pass
+
+    handler = functools.partial(Quiet, directory=str(root))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        yield f"http://127.0.0.1:{server.server_port}"
+        server.shutdown()
 
 
 class ReleaseTestCase(unittest.TestCase):
@@ -194,9 +222,28 @@ class ReconcileTests(ReleaseTestCase):
                 self.assertEqual([f'gwz-core = "={core_version}"'], core_lines(after))
                 self.assertEqual(version, package_version(after))
 
+    def test_mains_manifest_ends_on_versions_alone(self) -> None:
+        worktree = make_worktree(self.parent, MAIN_DEPENDENCY)
+        main = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
+        self.assertIn('path = "../gwz-crates/', main)
+        (worktree / "Cargo.toml").write_text(main, encoding="utf-8", newline="\n")
+        self.assertTrue(self.reconcile(worktree, "1.0.12", "1.0.12"))
+        after = (worktree / "Cargo.toml").read_text(encoding="utf-8")
+        self.assertNotIn("../", re.sub(r"(?m)#.*$", "", after))
+        self.assertIn('gwz-connect = { version = "0.1.0" }', after)
+        self.assertEqual(['gwz-core = "=1.0.12"'], core_lines(after))
+
+    def test_a_neighbour_without_a_version_is_refused(self) -> None:
+        worktree = make_worktree(self.parent, MAIN_DEPENDENCY)
+        with (worktree / "Cargo.toml").open("a", encoding="utf-8") as manifest:
+            manifest.write('\n[target.x.dependencies]\ngwz-new = { path = "../gwz-crates/crates/new" }\n')
+        before = snapshot(worktree)
+        message = self.refusal(lambda: release.reconcile_cargo_toml(worktree, "1.0.12", "1.0.12"))
+        self.assertIn("gwz-new", message)
+        self.assertEqual(before, snapshot(worktree))
+
     def test_any_other_dependency_shape_is_refused_and_nothing_is_written(self) -> None:
         shapes = (
-            MAIN_DEPENDENCY,
             'gwz-core = "1.0.12"',
             'gwz-core = { version = "=1.0.12" }',
             'gwz-core = { path = "../gwz-core", version = "=1.0.12" }',
@@ -240,6 +287,62 @@ class ReconcileTests(ReleaseTestCase):
                 )
                 self.assertIn("exactly one line of [dependencies]", message)
                 self.assertEqual(before, snapshot(worktree))
+
+
+class RepositoryTests(ReleaseTestCase):
+    """What needs a git repository: the lock of main, and the merge."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.repo = self.parent / "gwz-cli"
+        self.git("init", "-q", "-b", "main", str(self.repo), at=self.parent)
+        self.git("config", "user.name", "release test")
+        self.git("config", "user.email", "release@example.invalid")
+        self.git("config", "commit.gpgsign", "false")
+        patch = mock.patch.object(release, "REPO", self.repo)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def git(self, *args: str, at: Path | None = None) -> None:
+        subprocess.run(["git", "-C", str(at or self.repo), *args], check=True, capture_output=True)
+
+    def commit(self, name: str, text: str) -> None:
+        (self.repo / name).write_text(text, encoding="utf-8", newline="\n")
+        self.git("add", name)
+        self.git("commit", "-q", "-m", name)
+
+    def test_what_crates_io_lacks_is_refused_by_name(self) -> None:
+        def path_entry(name: str, version: str) -> str:
+            return lock_entry(name, version, source=None, checksum=None)
+
+        entries = (CLAP, CLI, path_entry("gwz-connect", "0.1.0"), path_entry("gwz-ssh", "0.2.0"))
+        entries += (path_entry("gwz-pool", "0.1.0"), path_entry("gwz-git-url", "0.1.0"))
+        self.commit("Cargo.lock", "version = 4\n\n" + "\n\n".join(entries) + "\n")
+        with stand_in_index(
+            self.parent,
+            {"gwz-connect": {"0.1.0": False}, "gwz-ssh": {"0.1.0": False}, "gwz-pool": {"0.1.0": True}},
+        ) as index:
+            message = self.refusal(lambda: release.verify_neighbours_published("main", index))
+        listed = [line.strip() for line in message.splitlines() if line.startswith("  ")]
+        # Another version, a withdrawn one, and a crate that is not there.
+        self.assertEqual(["gwz-ssh 0.2.0", "gwz-pool 0.1.0", "gwz-git-url 0.1.0"], listed)
+        offered = {name: {"0.1.0": False, "0.2.0": False}
+                   for name in ("gwz-connect", "gwz-ssh", "gwz-pool", "gwz-git-url")}
+        with stand_in_index(self.parent, offered) as index, quietly():
+            release.verify_neighbours_published("main", index)
+
+    def test_a_conflict_in_the_manifest_takes_mains(self) -> None:
+        self.commit("Cargo.toml", f"[dependencies]\n{MAIN_DEPENDENCY}\n")
+        self.git("checkout", "-q", "-b", "release")
+        self.commit("Cargo.toml", '[dependencies]\ngwz-core = "=1.0.11"\n')
+        self.git("checkout", "-q", "main")
+        beside = 'gwz-ssh = { path = "../gwz-crates/crates/gwz-ssh", version = "0.1.0" }'
+        self.commit("Cargo.toml", f"[dependencies]\n{MAIN_DEPENDENCY}\n{beside}\n")
+        self.git("checkout", "-q", "release")
+        with quietly():
+            release.do_merge(self.repo, "main", "release")
+        merged = (self.repo / "Cargo.toml").read_text(encoding="utf-8")
+        self.assertEqual(f"[dependencies]\n{MAIN_DEPENDENCY}\n{beside}\n", merged)
 
 
 class LockPinTests(ReleaseTestCase):

@@ -1,3 +1,3 @@
 fn main() {
-    gwz::run();
+    gwz::run(None);
 }

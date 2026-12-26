@@ -137,7 +137,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -150,13 +150,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz auth identity`
@@ -248,7 +250,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -261,13 +263,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz add`
@@ -370,7 +374,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -383,13 +387,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz add src/main.rs
@@ -505,7 +511,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -518,13 +524,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz branch                         list branches
@@ -617,7 +625,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -630,13 +638,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz clone`
@@ -755,7 +765,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -768,13 +778,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz clone git@github.com:org/workspace.git
@@ -880,7 +892,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -893,13 +905,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz diff`
@@ -1102,7 +1116,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1115,13 +1129,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz diff
@@ -1253,7 +1269,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1266,13 +1282,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz fetch
@@ -1380,7 +1398,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1393,13 +1411,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz hook`
@@ -1495,7 +1515,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1508,13 +1528,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz hook claude-code`
@@ -1622,7 +1644,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1635,13 +1657,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Each hook logs one line per decision: to `<root>/.gwz/claude-hooks.log` in a
 workspace, and to `~/.claude/gwz-lane-hooks.log` otherwise, or wherever --log
@@ -1768,7 +1792,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1781,13 +1805,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   echo '{"name":"fix-123","session_id":"abc"}' | gwz hook claude-code worktree-create
@@ -1892,7 +1918,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -1905,13 +1931,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   echo '{"worktree_path":"/path/to/lane"}' | gwz hook claude-code worktree-remove
@@ -2068,7 +2096,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2081,13 +2109,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz hook claude-code setup --project
@@ -2245,7 +2275,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2258,13 +2288,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz init
@@ -2374,7 +2406,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2387,13 +2419,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz local clone A ../gwz-dev-A
@@ -2561,7 +2595,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2574,13 +2608,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz local clone A ../gwz-dev-A
@@ -2698,7 +2734,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2711,13 +2747,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Example:
   gwz local list
@@ -2858,7 +2896,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -2871,13 +2909,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz local dispose C
@@ -2991,7 +3031,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3004,13 +3044,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Example:
   gwz local disband
@@ -3105,7 +3147,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3118,13 +3160,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz log`
@@ -3278,7 +3322,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3291,13 +3335,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz log
@@ -3427,7 +3473,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3440,13 +3486,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz materialize
@@ -3586,7 +3634,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3599,13 +3647,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz pull`
@@ -3701,7 +3751,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3714,13 +3764,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz pull --head
@@ -3833,7 +3885,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3846,13 +3898,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz push
@@ -3961,7 +4015,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -3974,13 +4028,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz repo clone git@github.com:org/shared-lib.git libs/shared
@@ -4090,7 +4146,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4103,13 +4159,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz repo add repos/app
@@ -4217,7 +4275,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4230,13 +4288,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz repo clone git@github.com:org/shared-lib.git
@@ -4340,7 +4400,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4353,13 +4413,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz repo create repos/new-service
@@ -4457,7 +4519,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4470,13 +4532,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz repo detach mem_shared
@@ -4574,7 +4638,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4587,13 +4651,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz repo detach mem_shared
@@ -4705,7 +4771,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4718,13 +4784,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz repo sync
@@ -4834,7 +4902,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4847,13 +4915,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz snapshot before-refactor
@@ -4960,7 +5030,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -4973,13 +5043,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz stash push
@@ -5082,7 +5154,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5095,13 +5167,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz stash list`
@@ -5188,7 +5262,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5201,13 +5275,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz stash apply`
@@ -5295,7 +5371,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5308,13 +5384,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz stash pop`
@@ -5402,7 +5480,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5415,13 +5493,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz stash drop`
@@ -5509,7 +5589,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5522,13 +5602,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 ```
 
 ### `gwz status`
@@ -5632,7 +5714,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5645,13 +5727,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz status
@@ -5774,7 +5858,7 @@ Global Options:
       --max-per-host <n>
           Maximum concurrent network operations against a single remote host, so a host is not
           overloaded. Members whose host cannot be parsed (e.g. local paths) are bounded only by
-          --jobs. Defaults to 8.
+          --jobs. Defaults to 32.
 
       --progress-interval <ms>
           Minimum milliseconds between member progress events per repository. Coalesces
@@ -5787,13 +5871,15 @@ Global Options:
           Render newline-delimited JSON records for streaming operation consumers.
 
       --verbose
-          Show one transport diagnostic for every remote authentication attempt. These diagnostics
-          are omitted from normal human output and remain available in --json and --jsonl output.
+          Show one line for each remote that was contacted: how it was signed in to and, over SSH,
+          how many connections were opened and used again, and where the time went. JSON has the
+          first part always, and the second, for each call, with this option.
 
       --ssh-timeout <secs>
-          Maximum seconds to wait on a stalled SSH/network read before failing. libssh2 has no
-          timeout by default, so a missing ssh-agent identity or an unreachable host would otherwise
-          hang forever. 0 disables the timeout. Defaults to 9.
+          Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
+          host that does not answer would hang the command forever. 0 disables the timeout, for the
+          host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
+          Defaults to 9.
 
 Examples:
   gwz tag v1                      create v1 across members (and the committed root)

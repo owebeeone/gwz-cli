@@ -1,4 +1,5 @@
 use clap::Args;
+use gwz_git_url::{Platform, parse};
 
 use crate::*;
 
@@ -144,10 +145,15 @@ impl CloneArgs {
     }
 }
 
-/// A source operand is URL-shaped (`scheme://...`, `file:...`, or git's
-/// scp-like `[user@]host:path`, where the colon comes before any slash and a
-/// one-letter prefix is a Windows drive), or an existing local path that git
-/// could clone: a file (a bundle) or a repository directory.
+/// A source operand is URL-shaped (`scheme://...`, `file:...`, or text with a
+/// colon whose prefix is longer than one letter and holds no slash or
+/// backslash), or an existing local path that git could clone: a file (a
+/// bundle) or a repository directory.
+///
+/// This is not `gwz_git_url::parse`'s question. It decides whether `init` may
+/// create a directory of this name, and keeps 1.0.21's answer on every
+/// platform: text that could be an address but fails to read as a source here,
+/// such as `a:b`, stays a directory name.
 pub(crate) fn is_init_source(operand: &str, current_dir: &std::path::Path) -> bool {
     if operand.contains("://") || operand.starts_with("file:") {
         return true;
@@ -177,17 +183,8 @@ pub(crate) fn init_source_path(path_prefix: &str, url: &str) -> Result<Option<St
 }
 
 pub(crate) fn repo_name_from_url(url: &str) -> Result<String, CliError> {
-    let trimmed = url.trim_end_matches(['/', '\\']);
-    let segment = trimmed
-        .rsplit(['/', '\\', ':'])
-        .find(|part| !part.is_empty())
-        .unwrap_or(trimmed);
-    let name = segment.strip_suffix(".git").unwrap_or(segment);
-    if name.is_empty() {
-        Err(CliError::new(
-            "source URL does not include a repository name",
-        ))
-    } else {
-        Ok(name.to_owned())
-    }
+    parse(url, Platform::native())
+        .repo_name()
+        .map(str::to_owned)
+        .ok_or_else(|| CliError::new("source URL does not include a repository name"))
 }

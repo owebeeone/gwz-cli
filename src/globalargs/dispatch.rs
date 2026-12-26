@@ -1,8 +1,12 @@
 use super::open_merge_gate::open_merge_gate_request;
 use crate::*;
 
-pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliResponse, CliError> {
-    let backend = gwz_core::git::Git2Backend::new();
+pub(crate) fn execute_invocation(
+    invocation: &CliInvocation,
+    interrupt: &crate::interrupt::Interrupt,
+) -> Result<CliResponse, CliError> {
+    let backend = interrupt.backend();
+    let call = interrupt.call();
     let services = backend.operation_services();
     let operation_id = new_operation_id();
     let start = invocation.start_dir.as_path();
@@ -60,6 +64,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         CliRequest::CloneWorkspace { meta, url, target } => {
             gwz_core::workspace_ops::handle_clone_workspace_at(
                 &backend,
+                &call,
                 start,
                 meta.clone(),
                 url,
@@ -103,6 +108,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         }
         CliRequest::InitFromSources(request) => gwz_core::workspace_ops::handle_init_from_sources(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -132,6 +138,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         .map(|response| CliResponse::envelope(response.response)),
         CliRequest::CloneRepoMember(request) => gwz_core::workspace_ops::handle_clone_repo_member(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -159,6 +166,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         }
         CliRequest::Materialize(request) => gwz_core::workspace_ops::handle_materialize(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -216,6 +224,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
             *continue_on_fail,
             *no_banner,
             operation_id,
+            interrupt,
         ),
         CliRequest::Snapshot(request) => {
             gwz_core::workspace_ops::handle_snapshot(&backend, start, request.clone(), operation_id)
@@ -224,6 +233,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         CliRequest::Tag(request) => gwz_core::workspace_ops::handle_tag_with_services(
             &services,
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -253,6 +263,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         }
         CliRequest::PullHead(request) => gwz_core::workspace_ops::handle_pull_head_with_events(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -261,6 +272,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         .map(|response| CliResponse::envelope(response.response)),
         CliRequest::PullSnapshot(request) => gwz_core::workspace_ops::handle_pull_snapshot(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -269,6 +281,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         .map(|response| CliResponse::envelope(response.response)),
         CliRequest::Push(request) => gwz_core::workspace_ops::handle_push_with_events(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,
@@ -277,6 +290,7 @@ pub(crate) fn execute_invocation(invocation: &CliInvocation) -> Result<CliRespon
         .map(|response| CliResponse::envelope(response.response)),
         CliRequest::Fetch(request) => gwz_core::workspace_ops::handle_fetch_with_events(
             &backend,
+            &call,
             start,
             request.clone(),
             operation_id,

@@ -149,7 +149,7 @@ fn stage_gate_allows_a_conflicted_member_and_rejects_the_root() {
         temp.path(),
     )
     .unwrap();
-    execute_invocation(&allowed).unwrap();
+    execute_invocation(&allowed, &Default::default()).unwrap();
 
     fs::write(temp.path().join("root-new.txt"), "blocked\n").unwrap();
     let blocked = parse_args_with_request_id(
@@ -163,7 +163,7 @@ fn stage_gate_allows_a_conflicted_member_and_rejects_the_root() {
         temp.path(),
     )
     .unwrap();
-    let error = execute_invocation(&blocked).unwrap_err();
+    let error = execute_invocation(&blocked, &Default::default()).unwrap_err();
     assert_eq!(error.code, Some(gwz_core::model::ErrorCode::OpenOperation));
     // An open v1 merge answers with the SCOPE refusal, which names the record
     // and points at `merge status` -- proof that the gate read the record
@@ -208,7 +208,7 @@ fn stage_gate_refuses_a_pre_014_record_without_the_open_v1_remedy() {
             temp.path(),
         )
         .unwrap();
-        let error = execute_invocation(&invocation).unwrap_err();
+        let error = execute_invocation(&invocation, &Default::default()).unwrap_err();
         assert_eq!(error.code, Some(gwz_core::model::ErrorCode::OpenOperation));
         let message = error.message.clone();
         assert!(

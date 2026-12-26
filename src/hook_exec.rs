@@ -40,8 +40,14 @@ fn read_stdin() -> Result<String, HookFailure> {
 
 /// Run one hook and return its exit code. Stdout carries the created or
 /// verified path and nothing else; every other byte is stderr's.
-pub(crate) fn run_hook(invocation: &HookInvocation, start_dir: &Path) -> i32 {
-    let env = SystemEnv;
+pub(crate) fn run_hook(
+    invocation: &HookInvocation,
+    start_dir: &Path,
+    interrupt: &crate::interrupt::Interrupt,
+) -> i32 {
+    let env = SystemEnv {
+        cancel: interrupt.cancel().clone(),
+    };
     let context = HookContext {
         project_dir: project_dir(start_dir),
         options: invocation.options.clone(),
@@ -144,7 +150,7 @@ pub(crate) fn run_claude_code_setup(
     request: &crate::hook::setup::SetupRequest,
     start_dir: &Path,
 ) -> i32 {
-    let env = SystemEnv;
+    let env = SystemEnv::default();
     // Two roots, not one: the settings file's, and the workspace the
     // estimate may size the handlers from, which a plain repository is not
     // (F5).
