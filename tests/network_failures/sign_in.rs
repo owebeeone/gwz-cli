@@ -97,12 +97,14 @@ fn a_helper_is_asked_only_about_the_host_of_the_address() {
         assert!(asking.take().contains(&true), "{url}");
         fs::remove_file(&asked).unwrap();
     }
-    // With a password of its own the address needs no helper, as with plain Git.
+    // With a password in the address too, once that was refused.
     for user in ["x:p%40ss", "x:%40github.com%2f"] {
         let url = format!("http://{user}@{host}/a.git");
         workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused");
         assert!(asking.take().contains(&true), "{url}");
-        assert!(!asked.exists(), "{url}");
+        assert_eq!(lines(&asked, "host="), only(&host.to_string()), "{url}");
+        assert_eq!(lines(&asked, "username="), only("x"), "{url}");
+        fs::remove_file(&asked).unwrap();
     }
     let port = host.port();
     for separator in ["%2f", "%3f", "%23", "?", "%5c"] {
@@ -235,18 +237,21 @@ fn a_redirect_to_another_host_is_not_followed_where_the_settings_say_no() {
     assert!(asking.take().is_empty());
 }
 
-/// Decoded, this address has its host in two places. As it is written it has a password.
+/// Decoded, this address has its host in two places. The helper is asked about the one
+/// that is connected to, and after the password of the address was refused.
 #[test]
-fn a_helper_is_not_asked_where_the_address_has_a_password() {
+fn a_helper_is_asked_about_no_host_that_the_address_only_encodes() {
     let (workspace, asked) = answering();
     let asking = Asking::new();
     let host = asking.server.address;
     let url = format!("http://x:%40127.0.0.1%3a9%2f@{host}/a.git");
     for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused") {
         assert!(
-            answer.contains("the user name and password in the address"),
+            answer.contains("from the Git credential helper"),
             "{answer}"
         );
+        assert!(!answer.contains(SECRET), "{answer}");
     }
-    assert!(!asked.exists());
+    assert_eq!(lines(&asked, "host="), only(&host.to_string()));
+    assert_eq!(lines(&asked, "username="), only("x"));
 }

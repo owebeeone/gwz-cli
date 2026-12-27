@@ -155,6 +155,8 @@ fn a_private_member_is_left_out_of_a_clone_only_if_the_server_says_no() {
         (401, None),
         (403, None),
         (404, None),
+        (400, Some("RemoteProtocolError")),
+        (408, Some("RemoteBusy")),
         (500, Some("RemoteProtocolError")),
         (503, Some("RemoteBusy")),
     ] {
@@ -182,6 +184,41 @@ fn a_private_member_is_left_out_of_a_clone_only_if_the_server_says_no() {
         assert_eq!(clone.join("repos/app/.git").exists(), code.is_none());
         assert!(!clone.join("repos/secret").exists(), "{status}");
     }
+}
+
+/// Some servers take a token as the user name, and such an address needs no helper.
+#[test]
+fn a_private_member_with_a_token_in_its_address_is_cloned() {
+    let workspace = Workspace::new();
+    let secret = workspace.path("secret.git");
+    let seed = PathBuf::from(workspace.path("seed"));
+    workspace.git(&seed, &["init", "-q", "--bare", &secret]);
+    workspace.git(&seed, &["push", "-q", &secret, "HEAD:main"]);
+    workspace.succeeds(&["repo", "clone", &secret, "repos/secret"]);
+    let bare = secret.clone();
+    let server = Server::new(move |mut stream| {
+        // `TOKEN123` and an empty password.
+        match header(&read_request(&mut stream), "authorization") {
+            Some("Basic VE9LRU4xMjM6") => advertise(&mut stream, &bare),
+            _ => asking(stream),
+        }
+    });
+    let url = server.url("http").replace("http://", "http://TOKEN123@");
+    let member = workspace.root.join("repos/secret");
+    workspace.git(&member, &["remote", "set-url", "origin", &url]);
+    // Only the list is served, and a private member whose sign-in is refused would be
+    // left out without a word.
+    workspace.succeeds(&["repo", "sync", "repos/secret", "--private"]);
+    workspace.git(&workspace.root, &["add", "-A"]);
+    workspace.commit(&workspace.root);
+    workspace.git(&workspace.root, &["push", "-q", "origin", "main"]);
+    let (source, clone) = (workspace.path("root.git"), workspace.path("clone"));
+    let command = ["--json", "clone", &source, &clone];
+    let output = workspace.gwz().args(command).output().unwrap();
+    let answer = String::from_utf8_lossy(&output.stdout);
+    assert!(!codes(&output).contains("SignInRefused"), "{answer}");
+    assert!(!codes(&output).is_empty(), "left out: {answer}");
+    assert!(!answer.contains("TOKEN123"), "{answer}");
 }
 
 /// One line for a server, however many repositories it has, and none for the sign-in.

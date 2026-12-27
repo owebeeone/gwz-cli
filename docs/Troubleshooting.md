@@ -185,6 +185,18 @@ Recovery:
   Windows session to any HTTPS or HTTP server that asks for it, and asks no credential
   helper after that. If the server takes a password too, put your user name in the
   remote's address, as in `https://NAME@HOST/...`: then the helper is asked instead.
+- "The proxy setting ... cannot be used: gwz does not use SOCKS proxies": over HTTPS and
+  HTTP `gwz` uses the proxy that Git's `http.proxy` or the variables `https_proxy`,
+  `http_proxy` and `all_proxy` name, and never goes past one that it cannot use. Name an
+  `http://` or `https://` proxy, add the host to `no_proxy`, or set an empty `http.proxy`
+  for that address: `git config --global http.https://HOST/.proxy ""`.
+- "The certificate file that ... names cannot be read": `GIT_SSL_CAINFO` or `SSL_CERT_FILE`
+  names a file that is gone or holds no certificate. Correct the variable or unset it. A
+  file that it names is trusted beside the system's certificates; on Linux,
+  `SSL_CERT_DIR` replaces those of the system.
+- "The server refused the user name in the address without a password": some servers take
+  a token as the user name, so `gwz` tries that first, as `git` does, and then asks the
+  Git credential helper.
 - On Windows, `gwz` asks Pageant if it runs, else the agent that `SSH_AUTH_SOCK` names,
   else the OpenSSH agent service. `SSH_AUTH_SOCK` must be unset or a local pipe
   (`\\.\pipe\<name>`); a Git Bash (MSYS) socket path cannot be used.

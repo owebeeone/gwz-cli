@@ -94,14 +94,17 @@ fn a_password_that_looks_like_a_host_is_a_password() {
     let asking = Asking::new();
     let port = asking.server.address.port();
     let url = format!("http://x:%40localhost%3a9%2f@localhost:{port}/a.git");
-    let why = "the server refused the user name and password in the address";
-    workspace.every_command_fails(&url, why);
-    assert_eq!(workspace.asked(), "");
+    workspace.every_command_fails(&url, REFUSED);
+    // It is asked about the server that refused the password, and about no other.
+    let asked = workspace.asked();
+    let host = format!("host=localhost:{port}");
+    let mut hosts = asked.lines().filter(|line| line.starts_with("host="));
+    assert!(
+        !asked.is_empty() && hosts.all(|line| line == host),
+        "{asked}"
+    );
     let sent = asking.take();
-    let own = sent
-        .iter()
-        .all(|it| it == "x:@localhost:9/" || it.is_empty());
-    assert!(own, "{sent:?}");
+    assert!(sent.iter().any(|it| it == "x:@localhost:9/"), "{sent:?}");
 }
 
 #[test]
