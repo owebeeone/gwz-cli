@@ -191,9 +191,11 @@ Recovery:
   `http://` or `https://` proxy, add the host to `no_proxy`, or set an empty `http.proxy`
   for that address: `git config --global http.https://HOST/.proxy ""`.
 - "The certificate file that ... names cannot be read": `GIT_SSL_CAINFO` or `SSL_CERT_FILE`
-  names a file that is gone or holds no certificate. Correct the variable or unset it. A
-  file that it names is trusted beside the system's certificates; on Linux,
-  `SSL_CERT_DIR` replaces those of the system.
+  names a file that is gone or holds no certificate. Correct the variable or unset it. To
+  trust the authority of a company beside the system's, use `GIT_SSL_CAINFO`. On Linux
+  `SSL_CERT_FILE` stands for the system's own file, which on some systems is all there
+  is, so its file has to hold those certificates too; `SSL_CERT_DIR` stands for all of
+  the system's.
 - "The server refused the user name in the address without a password": some servers take
   a token as the user name, so `gwz` tries that first, as `git` does, and then asks the
   Git credential helper.

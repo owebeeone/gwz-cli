@@ -188,7 +188,7 @@ fn a_private_member_is_left_out_of_a_clone_only_if_the_server_says_no() {
 
 /// Some servers take a token as the user name, and such an address needs no helper.
 #[test]
-fn a_private_member_with_a_token_in_its_address_is_cloned() {
+fn a_private_member_with_a_token_in_its_address_is_not_left_out_of_a_clone() {
     let workspace = Workspace::new();
     let secret = workspace.path("secret.git");
     let seed = PathBuf::from(workspace.path("seed"));

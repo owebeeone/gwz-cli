@@ -105,6 +105,9 @@ fn a_password_that_looks_like_a_host_is_a_password() {
     );
     let sent = asking.take();
     assert!(sent.iter().any(|it| it == "x:@localhost:9/"), "{sent:?}");
+    let answer = format!(":for-localhost:{port}");
+    let expected = |it: &String| it.is_empty() || it == "x:@localhost:9/" || it.ends_with(&answer);
+    assert!(sent.iter().all(expected), "{sent:?}");
 }
 
 #[test]
