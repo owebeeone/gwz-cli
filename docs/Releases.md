@@ -9,6 +9,21 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.4.0: a Python client that lives long
+
+Not released yet. `gwz` itself works as in 1.3.0. In `gwz-py`, for programs that run for long:
+
+- **A `Client` keeps its connections** for its next calls. Over SSH that saves the sign-in to the
+  server; your key signs once more for each call, and `known_hosts` is read again, so a key or a
+  server that you take away is not used again. `Client(keep_connections=False)` is as before.
+- **Memory no longer grows.** The results of the last 100 operations are kept, not of all.
+  `Client(keep_operations=None)` is as before.
+- **`Client.close()`**, and the end of `async with`, cancel what still runs, wait for it, and close the connections.
+- **Python ends at once** although a call still waits for a server. It used to wait for the call.
+
+A program that used the module `gwz._gwz_core` itself, which was never documented, now gets an object with
+the same functions from `gwz._gwz_core.open_host()`.
+
 ## 1.3.0: the core can run in a process of its own
 
 1.3.0 (2027-01-01).
