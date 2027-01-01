@@ -28,7 +28,7 @@ get into the commit. It still is for other settings there, such as a proxy; writ
 
 ## 1.4.0: a Python client that lives long
 
-Not released yet. `gwz` itself works as in 1.3.0. In `gwz-py`, for programs that run for long:
+1.4.0 (2027-01-02). `gwz` itself works as in 1.3.0. In `gwz-py`, for programs that run for long:
 
 - **A `Client` keeps its connections** for its next calls. Over SSH that saves the sign-in to the
   server; your key signs once more for each call, and `known_hosts` is read again, so a key or a
