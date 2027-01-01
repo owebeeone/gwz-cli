@@ -9,6 +9,90 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.2.0: HTTPS through gwz's own connections
+
+1.2.0 (2027-01-01) replaces the way gwz reaches HTTPS and HTTP remotes, as 1.1.0 did for SSH.
+SSH works as in 1.1.0.
+
+**What works now**
+
+- **Proxies.** `http.proxy`, `http.<url>.proxy` and `remote.<name>.proxy` of Git's
+  configuration count, and the variables `https_proxy`, `http_proxy`, `all_proxy` and
+  `no_proxy`, on all three systems. Up to 1.1.0 they did nothing. On Windows the machine's
+  proxy is still used if nothing else names one.
+- **Certificates of a company.** `GIT_SSL_CAINFO` names a file with authorities to trust beside the
+  system's. So does `SSL_CERT_FILE` on macOS and Windows; on Linux it stands for the system's file, as before.
+- **A silent server on Windows no longer holds gwz for ever.** The time limit of
+  `--ssh-timeout` is for HTTPS too, on all three systems.
+- **Ctrl-C while a server is silent** stops the work and reports what is done. In
+  `gwz-py`, a cancelled call ends, and the Python process does not.
+- **Fewer connections and questions.** Repositories on one server share connections within a
+  command. A credential helper is asked once in a command for each repository, and once more
+  for a push.
+- **A malformed redirect no longer ends gwz with a crash.** Of 22 odd redirects, 11 crashed 1.1.0. All
+  22 are now told as an error.
+
+**Speed**
+
+32 small repositories on GitHub over HTTPS with nothing new, median of 15 runs, in milliseconds:
+
+| Command | Mac, 1.1.0 | Mac, 1.2.0 | Raspberry Pi 5, 1.1.0 | Raspberry Pi 5, 1.2.0 |
+|---|---:|---:|---:|---:|
+| `gwz fetch` | 420 | 389 | 604 | 410 |
+| `gwz pull` | 931 | 791 | 1,990 | 1,138 |
+
+With one repository, a command on the Raspberry Pi takes about 0.05 seconds longer than before. On the Mac it does not.
+
+**A file with your settings**
+
+The first command that reaches a server over HTTPS or HTTP writes `~/.gwz.conf/config`, in the
+format of Git's configuration, if there is none. It holds two choices about signing in, with a
+comment on each. gwz does not change it afterwards. See [Settings](Settings.md), which also lists
+what gwz reads about sign-in, certificates and proxies.
+
+**What may need a change on your side**
+
+- **A proxy that is set and was ignored is now used.** If it does not lead to your server, name the
+  server in `no_proxy`. A SOCKS proxy is not supported: a command that would need it fails.
+- **Servers with old encryption are refused**, and the message says so. gwz needs TLS 1.3, or
+  TLS 1.2 with a modern cipher.
+- **`git://` addresses are refused**: nobody can tell who answers there. For `http://`
+  there is a warning, once for each server.
+- **A certificate must name its host in `subjectAltName`.** On macOS and Linux, one with the name only
+  in the common name is refused.
+- **`GIT_SSL_CAINFO` or `SSL_CERT_FILE` with a file that is gone** fails every HTTPS command, and the
+  message names the variable. Up to 1.1.0 it was ignored in most cases.
+- **On Windows, a user name and password are sent with Basic only.** Up to 1.1.0 they
+  were also used for NTLM and Digest. If your server takes no Basic, only the account that you are signed
+  in to Windows with can be used.
+- **On Windows, if a server refuses that account**, gwz stops and says so. To have the credential helper
+  asked instead, set `https.refusedWindowsSession` to `askHelper` in your settings.
+- **A redirect to an address without encryption** is followed on the same host, but no password is sent there.
+- **A status such as 500 or 502 is `RemoteProtocolError`**, no longer `GitCommandFailed`.
+
+**As before**
+
+- On Windows, any server that asks for NTLM or Negotiate is offered the account that you are signed in with.
+- Other `http.*` settings of Git are not read, among them `http.sslVerify`, `http.sslCAInfo`,
+  `http.extraHeader`, `http.cookieFile` and client certificates. Nor are `.netrc` and proxy scripts (PAC).
+- Two commands do not share connections.
+
+**For those who build on gwz**
+
+- Building needs no OpenSSL any more. GWZ's libgit2 is built without its network clients.
+- `gwz-core` no longer has `without_credential_helpers` and `CredentialHelperPolicy`, and
+  `ending_process_with` takes a closure without arguments.
+- The connector is the crate [`gwz-http`](https://crates.io/crates/gwz-http).
+
+**Known limits**
+
+- Signing in with the Windows account was tested with NTLM on one machine. Kerberos, a company's domain and
+  Microsoft's own servers were not.
+- A push to a server that reports nothing afterwards arrives, but is told as failed, as before.
+- If a proxy cannot be reached, other repositories on the same server are taken for unreachable too, for about 5
+  seconds, even if they use another proxy.
+- Not tested: Pageant 0.76 and older, and SSH agents that ask for each use.
+
 ## 1.1.0: SSH connections are shared
 
 1.1.0 (2026-12-26) replaces the way gwz reaches SSH remotes. HTTPS works as in 1.0.23,
