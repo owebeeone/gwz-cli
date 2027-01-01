@@ -11,7 +11,7 @@ the released CLI rather than unreleased work on `main`.
 
 ## 1.5.0: everyday commands without Git
 
-Not released yet.
+1.5.0 (2027-01-02).
 
 **`gwz` no longer needs Git on your computer for everyday work.** 1.1.0 and 1.2.0 stopped using it for remotes. Now
 `gwz commit`, `gwz tag` and `gwz log -- PATH` do without it too, and give the same commits, tags and lists as Git.
