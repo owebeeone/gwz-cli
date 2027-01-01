@@ -11,13 +11,13 @@ the released CLI rather than unreleased work on `main`.
 
 ## 1.3.0: the core can run in a process of its own
 
-Not released yet.
+1.3.0 (2027-01-01).
 
 With `core.process = child` in `~/.gwz.conf/config`, or `--core-process child` for one command,
 the part of `gwz` that works on repositories runs in a process of its own in every command that
 reaches a remote. That process does not use your keys, the SSH agent or a credential helper, and makes no
 connections: the `gwz` that you started gives it what the command needs from your workspace's remotes.
-Without the setting `gwz` runs in one process, as before.
+Without the setting `gwz` runs in one process, as before. The second process makes a command 7 to 40 ms slower.
 
 - This keeps the core from *using* your credentials. It does not make it *unable* to: both processes run
   under your account. A password that is written in an address is known to both.
