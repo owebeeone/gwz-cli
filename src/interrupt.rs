@@ -165,7 +165,7 @@ impl Interrupt {
             let _ = std::io::stdout().flush();
             platform::end(!received);
         }
-        std::process::exit(code)
+        platform::leave(code)
     }
 }
 
@@ -198,7 +198,7 @@ pub(crate) fn unheard() -> CallContext {
 
 #[cfg(unix)]
 mod platform {
-    use super::{Arc, AtomicBool, Cancel, ExitStatus, Ordering};
+    use super::{Arc, AtomicBool, Cancel, ExitStatus, Ordering, Write as _};
     use rustix::process::{Signal, kill_current_process_group};
     use signal_hook::consts::SIGINT;
     use signal_hook::flag;
@@ -231,7 +231,14 @@ mod platform {
             let _ = kill_current_process_group(Signal::INT);
         }
         let _ = emulate_default_handler(SIGINT);
-        std::process::exit(130)
+        leave(130)
+    }
+
+    /// Without what libraries have for the end of a process. Threads may still be at work,
+    /// and the crypto library ends the process as crashed if one of them uses it then.
+    pub(super) fn leave(code: i32) -> ! {
+        let _ = std::io::stdout().flush();
+        signal_hook::low_level::exit(code)
     }
 }
 
@@ -253,7 +260,12 @@ mod platform {
 
     /// Everything on a console gets its Ctrl-C, the shell included.
     pub(super) fn end(_tell_group: bool) -> ! {
-        std::process::exit(130)
+        leave(130)
+    }
+
+    /// Here all other threads end first, and nothing of a library runs.
+    pub(super) fn leave(code: i32) -> ! {
+        std::process::exit(code)
     }
 }
 
@@ -282,5 +294,30 @@ mod tests {
             .status()
             .unwrap();
         assert_eq!(status.signal(), Some(signal_hook::consts::SIGINT));
+    }
+
+    /// A command may be done while threads still use the crypto library, which ends the
+    /// process as crashed if its own end comes first. That is rare, so what is tested is
+    /// that nothing runs at the end.
+    #[test]
+    fn nothing_of_a_library_runs_when_a_command_ends() {
+        const VARIABLE: &str = "GWZ_TEST_EXIT_WITH_A_HANDLER";
+        extern "C" fn handler() {
+            std::process::abort();
+        }
+        if std::env::var_os(VARIABLE).is_some() {
+            // SAFETY: the handler is a function of this program and takes nothing.
+            assert_eq!(unsafe { libc::atexit(handler) }, 0);
+            print!("all of it");
+            Interrupt::default().exit(7);
+        }
+        let name = std::thread::current().name().unwrap().to_owned();
+        let ended = Command::new(std::env::current_exe().unwrap())
+            .args([&name, "--exact", "--nocapture"])
+            .env(VARIABLE, "1")
+            .output()
+            .unwrap();
+        assert_eq!(ended.status.code(), Some(7), "{}", ended.status);
+        assert!(ended.stdout.ends_with(b"all of it"));
     }
 }

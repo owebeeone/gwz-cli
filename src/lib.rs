@@ -192,7 +192,7 @@ pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
         Ok(cwd) => cwd,
         Err(error) => {
             eprintln!("gwz: {error}");
-            std::process::exit(1);
+            interrupt.exit(1);
         }
     };
 

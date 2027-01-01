@@ -26,6 +26,9 @@ Without the setting `gwz` runs in one process, as before.
 
 See [Two Processes](Settings.md#two-processes).
 
+Mended, on macOS and Linux: very rarely, a command that had done all it should was reported as crashed
+(`Abort trap: 6`), because it ended while the encryption for HTTPS was still getting ready.
+
 ## 1.2.0: HTTPS through gwz's own connections
 
 1.2.0 (2027-01-01) replaces the way gwz reaches HTTPS and HTTP remotes, as 1.1.0 did for SSH.

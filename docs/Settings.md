@@ -71,7 +71,10 @@ what the command needs:
   the workspace can also list the branches of the members that it names;
 - the key, the proxy and whether redirects are followed come from your own configuration,
   whatever the core asks for. If the two do not find the same for a repository that is new, the
-  command fails. For one that is here, its own settings count;
+  command fails. For one that is here, its own settings count, and only for exactly its address. They
+  also count for a second clone of that address, whatever you have for its folder. A
+  key, a proxy or a rule for redirects that should hold for a whole host in commands that clone
+  belongs in your own file, for example as `http.<address>.proxy`;
 - a new repository's `http` or `https` address may have a `?` or `#` only if the command or the
   workspace has named exactly that address.
 
