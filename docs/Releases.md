@@ -9,6 +9,23 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.5.0: everyday commands without Git
+
+Not released yet.
+
+**`gwz` no longer needs Git on your computer for everyday work.** 1.1.0 and 1.2.0 stopped using it for remotes. Now
+`gwz commit`, `gwz tag` and `gwz log -- PATH` do without it too, and give the same commits, tags and lists as Git.
+
+- **Git is still needed** for hooks, for signing, for `commit -a`, and for a few settings that only Git follows.
+  `gwz` starts it then. Without Git the command fails, the error names the reason, and nothing has changed.
+- **Faster.** A commit in 20 repositories took 96 ms instead of 458 on a Mac, a tag 47 ms instead of 258.
+  `gwz log -- PATH` no longer gets slower with every commit it shows: a thousand commits took 0.07 s, not 16 s.
+- **To have Git make every commit and tag**, as until 1.4, set `git.commits = program`. See [Settings](Settings.md).
+
+**Mended:** a part of Git's configuration that counts only for a folder (`[includeIf "gitdir:…"]`) was passed over for
+commits and tags if you reached the folder through a symbolic link, without a word. A name and address set there did not
+get into the commit. It still is for other settings there, such as a proxy; write the folder's real name for those.
+
 ## 1.4.0: a Python client that lives long
 
 Not released yet. `gwz` itself works as in 1.3.0. In `gwz-py`, for programs that run for long:
