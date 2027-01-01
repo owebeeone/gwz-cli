@@ -53,6 +53,9 @@ trusts: a server that asks only for a password gets the helper's answer with eit
   for `commit -a`, it starts `git`. Without Git on your computer, those fail with the reason.
 - `program`: `git` makes every commit and tag, as it did until gwz 1.4.
 
+After a commit, `git` also packs a repository that has collected many single files. `gwz` does not, so
+with `auto` run `git gc` in your repositories once in a while.
+
 **`core.process`** and **`core.cloneHosts`** are about the next section.
 
 ## Two Processes

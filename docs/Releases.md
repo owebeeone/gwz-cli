@@ -17,14 +17,16 @@ Not released yet.
 `gwz commit`, `gwz tag` and `gwz log -- PATH` do without it too, and give the same commits, tags and lists as Git.
 
 - **Git is still needed** for hooks, for signing, for `commit -a`, and for a few settings that only Git follows.
-  `gwz` starts it then. Without Git the command fails, the error names the reason, and nothing has changed.
+  `gwz` starts it then. Without Git the command fails, the error names the reason, and nothing has changed in any repository.
 - **Faster.** A commit in 20 repositories took 96 ms instead of 458 on a Mac, a tag 47 ms instead of 258.
   `gwz log -- PATH` no longer gets slower with every commit it shows: a thousand commits took 0.07 s, not 16 s.
 - **To have Git make every commit and tag**, as until 1.4, set `git.commits = program`. See [Settings](Settings.md).
+- **Git cleans up after its own commits, and `gwz` does not.** If a repository gets its commits only from `gwz`, run
+  `git gc` in it once in a while.
 
 **Mended:** a part of Git's configuration that counts only for a folder (`[includeIf "gitdir:…"]`) was passed over for
 commits and tags if you reached the folder through a symbolic link, without a word. A name and address set there did not
-get into the commit. It still is for other settings there, such as a proxy; write the folder's real name for those.
+get into the commit. The same held for `~/` in the condition if your home folder is a link. It still is for other settings there, such as a proxy; write the folder's real name for those.
 
 ## 1.4.0: a Python client that lives long
 

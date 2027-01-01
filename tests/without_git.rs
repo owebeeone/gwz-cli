@@ -220,6 +220,34 @@ fn what_only_git_can_do_fails_with_the_reason_and_changes_nothing() {
     place.works(&commit);
 }
 
+/// Also if only the last of several repositories needs Git.
+#[test]
+fn what_one_repository_needs_git_for_stops_the_command_before_the_first() {
+    let place = Place::new();
+    place.works(&["repo", "clone", &place.remote(), "zoo"]);
+    let zoo = || Repository::open(place.at("ws/zoo")).unwrap();
+    place.works(&["--target", "zoo", "tag", "old"]);
+    place.works(&["--target", "app", "tag", "old"]);
+    place.change("one.txt", "1\n");
+    fs::write(place.at("ws/zoo/one.txt"), "1\n").unwrap();
+    place.works(&["add", "zoo/one.txt"]);
+    let mut config = zoo().config().unwrap();
+    config.set_bool("commit.gpgSign", true).unwrap();
+    config.set_bool("tag.gpgSign", true).unwrap();
+    let state = || {
+        let tags = zoo().tag_names(None).unwrap().len();
+        (zoo().head().unwrap().target(), tags, staged(&zoo()))
+    };
+    let before = state();
+    place.needs_git(&["commit", "-m", "one"], "commit.gpgSign asks for");
+    place.needs_git(&["tag", "v1"], "tag.gpgSign asks for");
+    // A hook that runs for every change of a reference.
+    config.set_bool("tag.gpgSign", false).unwrap();
+    config.set_str("hook.mine.event", "any").unwrap();
+    place.needs_git(&["tag", "--delete", "old"], "the hook hook.mine.event has");
+    assert_eq!(state(), before);
+}
+
 /// The special forms of Git are its own.
 #[test]
 fn a_path_in_a_form_of_git_says_that_only_git_can_look_for_it() {
