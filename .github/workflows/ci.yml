@@ -102,7 +102,7 @@ jobs:
           path: gwz-core
           fetch-depth: 1
           persist-credentials: false
-      - name: Check out gwz-crates and git2-rs beside them
+      - name: Check out gwz-crates, gwz-git and git2-rs beside them
         shell: bash
         run: bash gwz-cli/.github/checkout-neighbours.sh
       - name: Test identity for commits the tests make

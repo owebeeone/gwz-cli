@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check out gwz-crates and git2-rs (with its libgit2 submodule) beside this
+# Check out gwz-crates, gwz-git and git2-rs (with its libgit2 submodule) beside this
 # repository, which depends on them by path, each at the commit that
 # .github/NAME.commit pins. gwz-core, gwz-cli and gwz-py have the same script;
 # gwz-git has one for git2-rs alone.

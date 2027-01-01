@@ -9,7 +9,7 @@ ahead is checked here without a network, a git repository or a cargo:
 - `reconcile_cargo_toml`, over copies of this repository's own Cargo.toml and BUILD.bazel with
   the gwz-core line set to each shape a merge can leave: the old git + tag pin, main's path,
   the registry pin (moved to the new version, or left alone when current), and the shapes the
-  script must refuse. The crates of gwz-crates and git2-rs end on their version alone.
+  script must refuse. The crates of gwz-crates, gwz-git and git2-rs end on their version alone.
 - `verify_neighbours_published`, against a stand-in index on this machine, and `do_merge`, in
   a repository of its own.
 - `verify_locked_registry_pin`, over synthetic Cargo.lock files: a passing lock, a git-sourced

@@ -5,14 +5,14 @@ gwz-cli is the CLI binary. It depends on **gwz-core** and on crates of **gwz-cra
 
 - **`main` (dev):** `gwz-core = { path = "../gwz-core" }` — builds against the local
   sibling checkout, so you must have `../gwz-core` checked out next to this repo, and
-  `../gwz-crates` and `../git2-rs` (`.github/checkout-neighbours.sh` checks those two out at
-  the commits `.github/*.commit` pin, in CI too). Each of their crates is named with its
+  `../gwz-crates`, `../gwz-git` and `../git2-rs` (`.github/checkout-neighbours.sh` checks those
+  three out at the commits `.github/*.commit` pin, in CI too). Each of their crates is named with its
   `path` and its `version`, dev-dependencies too. The
   crate `version` carries a `-dev` suffix. **Do not cut release tags here.**
 - **`release`:** `gwz-core = "=X.Y.Z"` — an exact pin on the gwz-core release published on
   crates.io, so the branch is standalone-buildable and reproducible, and the `gwz` package
   can itself be published (crates.io accepts neither git nor path-only dependencies). The
-  crates of `gwz-crates` and `git2-rs` keep their version and lose their path.
+  crates of `gwz-crates`, `gwz-git` and `git2-rs` keep their version and lose their path.
   **Release tags are cut off `release`.** Releases up to 1.0.11 pinned
   `gwz-core = { git = "https://github.com/owebeeone/gwz-core", tag = "vX.Y.Z" }` instead;
   `scripts/release.py` moves that line to the registry pin the first time it meets it.
@@ -24,8 +24,8 @@ gwz-cli is the CLI binary. It depends on **gwz-core** and on crates of **gwz-cra
    `vX.Y.Z`. gwz-core's release workflow publishes gwz-core and its internal crates to
    crates.io; that run must finish before this release, because the `release` branch
    resolves gwz-core `X.Y.Z` from crates.io, not from the tag.
-   The same goes for every crate of `gwz-crates` and `git2-rs`, at the version main's
-   `Cargo.lock` names: gwz-crates' `publish.yml` and git2-rs' `release.yml` publish them. The
+   The same goes for every crate of `gwz-crates`, `gwz-git` and `git2-rs`, at the version main's
+   `Cargo.lock` names: gwz-crates' `publish.yml` and the `release.yml` of the other two publish them. The
    script lists what is missing.
 2. `git switch release && git merge main`.
 3. Reconcile the one intentional branch difference: the `gwz-core` dependency must stay the

@@ -9,6 +9,27 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.5.0: everyday commands without Git
+
+1.5.0 (2027-01-02).
+
+**`gwz` no longer needs Git on your computer for everyday work.** 1.1.0 and 1.2.0 stopped using it for remotes. Now
+`gwz commit`, `gwz tag` and `gwz log -- PATH` do without it too, and give the same commits, tags and lists as Git.
+
+- **Git is still needed** for hooks, for signing, for `commit -a`, and for a few settings that only Git follows.
+  `gwz` starts it then. Without Git the command fails, the error names the reason, and nothing has changed in any repository.
+  The same holds if `git` is there and does not work, as on a Mac without the developer tools.
+- **If another command has locked a repository**, `gwz` says so before it commits in the first one.
+- **Faster.** A commit in 20 repositories took 107 ms instead of 469 on a Mac, a tag 49 ms instead of 251.
+  `gwz log -- PATH` no longer gets slower with every commit it shows: a thousand commits took 0.08 s, not 17 s.
+- **To have Git make every commit and tag**, as until 1.4, set `git.commits = program`. See [Settings](Settings.md).
+- **Git cleans up after its own commits, and `gwz` does not.** If a repository gets its commits only from `gwz`, run
+  `git gc` in it once in a while.
+
+**Mended:** a part of Git's configuration that counts only for a folder (`[includeIf "gitdir:…"]`) was passed over for
+commits and tags if you reached the folder through a symbolic link, without a word. A name and address set there did not
+get into the commit. The same held for `~/` in the condition if your home folder is a link. It still is for other settings there, such as a proxy; write the folder's real name for those.
+
 ## 1.4.0: a Python client that lives long
 
 1.4.0 (2027-01-02). `gwz` itself works as in 1.3.0. In `gwz-py`, for programs that run for long:

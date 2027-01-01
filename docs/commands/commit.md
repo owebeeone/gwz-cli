@@ -24,6 +24,16 @@ coalesces on. The marker artifact under `gwz.conf/markers/` is written only when
 the root is committed, so a marker is never left pending; pass
 `--no-commit-marker` to skip both the trailers and the marker for one commit.
 
+## With And Without Git
+
+`gwz` makes a commit itself where the result is exactly what `git commit` makes, and starts `git`
+where only that will do: a hook has to run, a signature is asked for, the command has `-a`, or the
+configuration has something else that only Git follows. So on a computer without Git an ordinary
+commit works, and the others fail with the reason. `gwz` looks at every selected repository first, so
+none has changed then. The same holds if the `git` on your computer does not work, and if another
+command has locked one of the repositories. `git.commits = program` in
+[your settings](../Settings.md) gives every commit and tag to `git`.
+
 ## Interruption And Failure
 
 `git commit`, its hooks and its signer may use the terminal, for a passphrase
@@ -48,6 +58,10 @@ second to put back what they changed. During that second another Ctrl-C may go
 unnoticed, or end `gwz` and leave a hook running that ignores it. That
 repository gets no commit, and the ones after it are not started. A failure in one repository, such as a hook that
 refuses, also stops the command there.
+
+A commit that `gwz` makes itself takes a moment, and is finished before Ctrl-C, a closed terminal or
+`kill` ends `gwz`: in the middle of it, Git's lock files would be left behind. The repositories after it
+are not started.
 
 Repositories committed before that stay committed, and the error names them. If
 it says that the workspace lock was not updated, run `gwz capture`: it records
