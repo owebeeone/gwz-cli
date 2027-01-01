@@ -138,8 +138,7 @@ pub(crate) fn be_the_core_if_asked() {
     }
     // The client hears the Ctrl-C as well, and says what it means here.
     let _ = ctrlc::try_set_handler(|| {});
-    let home = gwz_ssh::Settings::from_environment(None).map(|settings| settings.home);
-    match be_the_core(VERSION, home, terminal.then(Default::default)) {
+    match be_the_core(VERSION, terminal.then(Default::default)) {
         Ok(()) => std::process::exit(0),
         Err(problem) => {
             if let Some(problem) = problem {
