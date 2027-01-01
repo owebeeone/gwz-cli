@@ -1,4 +1,4 @@
 # The gwz-crates commit CI builds this repository against. It is the one the lock of
 # gwz-dev names, and it is pushed before the commit that names it here.
 # `python scripts/neighbours.py pin` writes it; checkout-neighbours.sh reads it.
-94b9d68724122d8c98c3c32ecb07f023734e2c5d
+76c8ced6bc3388a0ff3d7e5b3e3df1b91da4a231
