@@ -190,6 +190,7 @@ fn a_private_member_is_left_out_of_a_clone_only_if_the_server_says_no() {
 #[test]
 fn a_private_member_with_a_token_in_its_address_is_not_left_out_of_a_clone() {
     let workspace = Workspace::new();
+    workspace.settle("https.nameWithoutPassword", "try");
     let secret = workspace.path("secret.git");
     let seed = PathBuf::from(workspace.path("seed"));
     workspace.git(&seed, &["init", "-q", "--bare", &secret]);
@@ -219,6 +220,48 @@ fn a_private_member_with_a_token_in_its_address_is_not_left_out_of_a_clone() {
     assert!(!codes(&output).contains("SignInRefused"), "{answer}");
     assert!(!codes(&output).is_empty(), "left out: {answer}");
     assert!(!answer.contains("TOKEN123"), "{answer}");
+}
+
+/// The user's settings are for what reaches a server over HTTPS or HTTP, and only that
+/// reads or writes them.
+#[test]
+fn the_settings_are_written_when_a_server_is_first_reached() {
+    let workspace = Workspace::new();
+    let server = Server::new(asking);
+    let url = server.url("http");
+    workspace.git(&workspace.member(), &["remote", "set-url", "origin", &url]);
+    let fetch = ["fetch", "--target", "repos/app"];
+    let folder = workspace.temp.path().join("home/.gwz.conf");
+    workspace.succeeds(&["status"]);
+    workspace.succeeds(&[&["--dry-run"][..], &fetch].concat());
+    assert!(!folder.exists());
+    workspace.gwz().args(fetch).output().unwrap();
+    let written = fs::read_to_string(folder.join("config")).unwrap();
+    assert!(
+        written.contains("refusedWindowsSession = stop"),
+        "{written}"
+    );
+    // As the file itself says to change it.
+    workspace.settle("https.refusedWindowsSession", "askHelper");
+    let changed = fs::read_to_string(folder.join("config")).unwrap();
+    assert_eq!(
+        changed,
+        written.replace("Session = stop", "Session = askHelper")
+    );
+    workspace.gwz().args(fetch).output().unwrap();
+    assert_eq!(fs::read_to_string(folder.join("config")).unwrap(), changed);
+}
+
+#[test]
+fn a_setting_that_is_no_word_of_it_fails_every_command_that_reaches_a_server() {
+    let workspace = Workspace::new();
+    workspace.settle("https.refusedWindowsSession", "maybe");
+    let server = Server::new(asking);
+    let url = server.url("http");
+    for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "InvalidRequest") {
+        let text = "https.refusedWindowsSession in ~/.gwz.conf/config has to be stop or askHelper";
+        assert!(answer.contains(text), "{answer}");
+    }
 }
 
 /// One line for a server, however many repositories it has, and none for the sign-in.
@@ -304,11 +347,20 @@ fn a_sign_in_without_an_answer_from_a_helper_says_why() {
 }
 
 /// Windows then offers the sign-in of its own session, but only once, which takes two
-/// requests, and no helper is asked.
+/// requests, and a helper is asked only if the user's settings say so.
 #[test]
 fn a_server_that_also_offers_negotiate_gets_no_refused_sign_in_again() {
+    for rule in [None, Some("stop"), Some("askHelper")] {
+        refused_negotiate(rule);
+    }
+}
+
+fn refused_negotiate(rule: Option<&str>) {
     let workspace = Workspace::new();
     workspace.set_helper("!exit 3 #");
+    if let Some(rule) = rule {
+        workspace.settle("https.refusedWindowsSession", rule);
+    }
     let count = Arc::new(Mutex::new(0));
     let counted = Arc::clone(&count);
     let server = Server::new(move |mut stream| {
@@ -331,11 +383,17 @@ fn a_server_that_also_offers_negotiate_gets_no_refused_sign_in_again() {
         BTreeSet::from(["SignInRefused".to_owned()]),
         "{answer}"
     );
-    let text = match cfg!(windows) {
-        true => "signed in to Windows with; if it takes a password too, put your user name in",
-        false => "the Git credential helper",
+    let asks = !cfg!(windows) || rule == Some("askHelper");
+    let text = match asks {
+        true => "helper",
+        false => "set https.refusedWindowsSession to askHelper in ~/.gwz.conf/config",
     };
     assert!(answer.contains(text), "{answer}");
+    let failed = "exit code 3";
+    assert_eq!(answer.contains(failed), asks, "{rule:?} {answer}");
+    let shown = String::from_utf8_lossy(&output.stderr);
+    let warned = shown.contains("signed in to Windows with");
+    assert_eq!(warned, !asks, "{rule:?} {shown}");
     let requests = *count.lock().unwrap();
     println!("negotiate: {requests} requests");
     assert!(requests <= if cfg!(windows) { 3 } else { 1 }, "{requests}");
@@ -603,6 +661,14 @@ impl Workspace {
             answers.push(format!("{command:?}\n{stdout}\n{stderr}"));
         }
         answers
+    }
+
+    /// Settles `key` in the user's settings for GWZ.
+    fn settle(&self, key: &str, value: &str) {
+        let folder = self.temp.path().join("home/.gwz.conf");
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("config").display().to_string();
+        self.git(self.temp.path(), &["config", "--file", &file, key, value]);
     }
 
     /// Makes `helper` the only credential helper, or none if it is empty.

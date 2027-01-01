@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use gwz_connect::{CallContext, Cancel, CancelGuard, Connector, Several};
-use gwz_core::git::{Git2Backend, SharedTerminal};
+use gwz_core::git::{Git2Backend, SharedTerminal, sign_in_rules};
 use gwz_http::Http;
 use gwz_ssh::Ssh;
 
@@ -93,10 +93,13 @@ impl Interrupt {
     ) {
         let ssh = gwz_ssh::Settings::from_environment(silence);
         self.home = ssh.as_ref().map(|settings| settings.home.clone());
+        let home = self.home.clone();
         self.connector = connector.or_else(|| {
             let version = env!("CARGO_PKG_VERSION");
             let http = gwz_http::Settings::from_environment(silence, version);
-            let mut own: Vec<Arc<dyn Connector>> = vec![Arc::new(Http::new(http).warning(warn))];
+            let http = Http::new(http).warning(warn);
+            let http = http.ruled_by(move || sign_in_rules(home.as_deref()));
+            let mut own: Vec<Arc<dyn Connector>> = vec![Arc::new(http)];
             own.extend(ssh.map(|ssh| Arc::new(Ssh::new(ssh)) as Arc<dyn Connector>));
             Some(Arc::new(Several(own)))
         });

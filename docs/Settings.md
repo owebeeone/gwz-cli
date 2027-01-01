@@ -1,0 +1,92 @@
+# Settings
+
+## Your Settings File
+
+`~/.gwz.conf/config`, in your home folder, holds settings for `gwz` and `gwz-py`. It has the
+format of Git's configuration. The first command that reaches a server over HTTPS or HTTP
+writes it, with the value that each setting has and a comment on it. `gwz` never changes the
+file after that. If it cannot be written, the same values hold without it.
+
+The settings are about your passwords, so a workspace or a repository that you clone cannot
+set them: only this file counts, and the files that it includes.
+
+```sh
+git config --file ~/.gwz.conf/config https.refusedWindowsSession askHelper
+```
+
+| Setting | Values | When there is no file |
+|---|---|---|
+| `https.refusedWindowsSession` | `stop`, `askHelper` | `stop` |
+| `https.nameWithoutPassword` | `try`, `askHelper` | `askHelper` on Windows, `try` elsewhere |
+
+Any other value of these fails the command with `InvalidRequest` before anything is sent. A
+setting that `gwz` does not know is passed over.
+
+**`https.refusedWindowsSession`** is for a server that asks for your Windows account, refuses
+it, and also takes a password. Many company servers do.
+
+- `stop`: the command fails and says so. Put your user name in the address, as in
+  `https://NAME@HOST/...`, to have the Git credential helper asked for that remote alone.
+- `askHelper`: the Git credential helper is asked for a password, as `git` does. Somebody who
+  can stand between you and the server with a certificate that your machine trusts could then
+  make the first sign-in fail and be given the password.
+
+**`https.nameWithoutPassword`** is for an address like `https://NAME@HOST/...`.
+
+- `try`: the name is sent with an empty password first, as `git` does, because some servers
+  take a token as the name. If it is refused, the helper is asked. That is one refused sign-in
+  for each repository, and another for a push. A server that locks accounts counts them.
+- `askHelper`: the helper is asked at once.
+
+## Signing In Over HTTPS
+
+Nothing is offered before the server asks. Then, in this order:
+
+1. the user name and password in the remote's address, if it has them;
+2. on Windows, the account that you are signed in with, **to any server that asks for it** with
+   Negotiate or NTLM. It is not offered if the address has a password, or has a user name and the
+   server also takes a password;
+3. the Git credential helper, asked once in a command for each repository.
+
+A user name and password are sent with Basic only. A server that takes no Basic can be reached
+with the Windows account only.
+
+## Certificates And Encryption
+
+`gwz` needs TLS 1.3, or TLS 1.2 with a modern cipher (GCM or ChaCha20 with an ephemeral key
+exchange). There is no setting that turns older encryption on.
+
+The system's certificates are trusted: the keychain on macOS, the certificate store on Windows,
+and on Linux the places that OpenSSL uses. To trust the authority of a company too:
+
+| Variable | What it does |
+|---|---|
+| `GIT_SSL_CAINFO` | The certificates in this file are trusted beside the system's. `git` trusts only this file |
+| `SSL_CERT_FILE` | The same on macOS and Windows. On Linux it stands for the system's own file |
+| `SSL_CERT_DIR` | On Linux only: these folders stand for all of the system's certificates |
+
+If a file is named that is gone or holds no certificate, every HTTPS command fails and says which
+variable names it. `http.sslCAInfo` and `http.sslVerify` of Git's configuration are not read.
+
+A server's certificate must have its host name in `subjectAltName`. One with the name only in
+the common name is refused on macOS and Linux.
+
+## Proxies
+
+The first of these that is set is used:
+
+1. `remote.<name>.proxy`, `http.<url>.proxy` and `http.proxy` of Git's configuration;
+2. the variables `https_proxy` for HTTPS, `http_proxy` for HTTP, and `all_proxy` for both. The
+   first and the last may also be written in capitals;
+3. on Windows, the proxy of the system's settings.
+
+`no_proxy` names hosts that are reached without one, and an empty setting means none. A proxy may be
+`http://` or `https://`, with a user name and password in its address; no credential helper is asked
+for it. SOCKS proxies and automatic configuration (PAC) are not supported: a SOCKS proxy fails the
+command, which never goes past it. `http.proxySSLCAInfo` is not read, and a command that would
+need it fails and says so.
+
+## Other Settings Of Git
+
+`http.followRedirects=false` refuses redirects. Other `http.*` settings, such as
+`http.extraHeader` and `http.cookieFile`, are not read.

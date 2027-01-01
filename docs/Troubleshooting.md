@@ -182,9 +182,13 @@ Recovery:
 - "The host of the address can be read in more than one way" or "is missing" or "has an unusable host": write the remote's address without special characters before or in the host name,
   and an IP number as four plain decimal numbers.
 - "The server refused the account that you are signed in to Windows with": `gwz` offers the
-  Windows session to any HTTPS or HTTP server that asks for it, and asks no credential
-  helper after that. If the server takes a password too, put your user name in the
-  remote's address, as in `https://NAME@HOST/...`: then the helper is asked instead.
+  Windows session to any HTTPS or HTTP server that asks for it. If the server takes a
+  password too, put your user name in the remote's address, as in `https://NAME@HOST/...`:
+  then the Git credential helper is asked instead. Or have it asked whenever a server
+  refuses the session, with
+  `git config --file ~/.gwz.conf/config https.refusedWindowsSession askHelper`.
+  [Settings](Settings.md#your-settings-file) says what speaks against it. A `gwz clone` of a
+  workspace leaves out a private member that refuses you, and then shows this as a warning.
 - "The proxy setting ... cannot be used: gwz does not use SOCKS proxies": over HTTPS and
   HTTP `gwz` uses the proxy that Git's `http.proxy` or the variables `https_proxy`,
   `http_proxy` and `all_proxy` name, and never goes past one that it cannot use. Name an
@@ -198,7 +202,8 @@ Recovery:
   the system's.
 - "The server refused the user name in the address without a password": some servers take
   a token as the user name, so `gwz` tries that first, as `git` does, and then asks the
-  Git credential helper.
+  Git credential helper. On Windows it does so only if `https.nameWithoutPassword` in your
+  [settings](Settings.md#your-settings-file) is `try`.
 - On Windows, `gwz` asks Pageant if it runs, else the agent that `SSH_AUTH_SOCK` names,
   else the OpenSSH agent service. `SSH_AUTH_SOCK` must be unset or a local pipe
   (`\\.\pipe\<name>`); a Git Bash (MSYS) socket path cannot be used.
