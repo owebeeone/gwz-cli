@@ -1036,7 +1036,7 @@ dependencies = [
 
 [[package]]
 name = "gwz"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "cfg-if",
  "clap",
@@ -1079,15 +1079,15 @@ dependencies = [
 
 [[package]]
 name = "gwz-copy-contract"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26593e92fc66b51bf8ba6130e7a477a2980d0c49746fbf45f4d1efbea9c8c6e3"
+checksum = "51ff53066a5dddd7069bce266a6329e0835cb79eb4436cb681f1568dc97458c5"
 
 [[package]]
 name = "gwz-core"
-version = "1.5.0"
+version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6663a05addfde7a53b4214bbfb1fb0ea7d329637d113e2fdda2b5781ff709b05"
+checksum = "34590fbd4166c71e14b9dd2cfbb86d9dd6ffdb6320fac1696e25e645731dd840"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
@@ -1148,15 +1148,15 @@ dependencies = [
 
 [[package]]
 name = "gwz-family-model"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b14f5eae2cf9290527a50bbccc20f5c897667c69bbd2045fef2d10d86a1cc61"
+checksum = "7fcb19b714503397225491ba7b9fa6492196b76a2c578d9b91d5e51756184fac"
 
 [[package]]
 name = "gwz-family-store"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57687e292a738bffb94a0ec169cfe39ff374f71d2b340d57423dce27766cb9b4"
+checksum = "825901275b6116fe7020013304452667568a919c8e1cdce7226c45141fe6b4cb"
 dependencies = [
  "gwz-family-model",
  "gwz-family-store-contract",
@@ -1166,9 +1166,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-family-store-contract"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea583babf4aaff116e26c947d38074602ca9f0e1bf9a776dd5d0c7b5a251cb2d"
+checksum = "58fe4b9c599d8b6ed06d6a591df4c7ceab31cb1e00234cf2c8837c33050f7cc7"
 dependencies = [
  "gwz-family-model",
 ]
@@ -1203,9 +1203,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-history-check"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4fb7ced70b2c9ac407e18b5b00bba2ca8cc959030ab024c2ede6a713305bf5a5"
+checksum = "4202cbddcd4ecb1f8dc13e5d9e0145e2fb868f689e53c29d50c442ccb2befde8"
 dependencies = [
  "gwz-repo-contract",
 ]
@@ -1249,9 +1249,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-local-disposal"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae6543bb4cc13de720d96d2a3a972308bb513bc5ddca5d2853feebc20602bb4d"
+checksum = "10ae297d91e6fc4fc828a093bd9863161eb5d419df0c9fe84b5724ee5bb52b0e"
 dependencies = [
  "gwz-family-model",
  "gwz-family-store-contract",
@@ -1261,9 +1261,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-local-import"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e87165e27e4a90dc0cf55c0abcab0822755d5f570212cdcc669d84f8bf216c9"
+checksum = "a137c6500d6c2a4428db57ca45ffb85af4330bd303e9e3ab88c8f4f538f9f8ad"
 dependencies = [
  "gwz-family-model",
  "gwz-repo-contract",
@@ -1305,9 +1305,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-refcopy"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5039340047398fc577476308e06682b3aa0b950117957f74d379e3bc40dc87f8"
+checksum = "6be1adc3646b7dbd7afdc9ab7939d0827d48ed360ac5e5f72b8518411e224ed1"
 dependencies = [
  "gwz-copy-contract",
  "libc",
@@ -1317,15 +1317,15 @@ dependencies = [
 
 [[package]]
 name = "gwz-repo-contract"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb5f7b3034559d0e72121f10c1c09e86d68a44a8b0abe2ac215515fa995ae9c4"
+checksum = "48877bf2232394f6f05e6586e1730f80b56480c2ff9c8343bdbd46eae8b70619"
 
 [[package]]
 name = "gwz-repo-factory"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a69755e4996f24f935b50a5745a0e11c1f103aa9679fda9d895c18df7098ab59"
+checksum = "7d260b803c2e3153363949d0dbfb4a3f8eedb02c86fbe4d73bd9da323f7c2845"
 dependencies = [
  "gwz-git-url",
  "gwz-repo-contract",
@@ -1333,9 +1333,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-repo-inspect"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "065212d056e669164baa1343271c995100bbd0a312d2d7da02d5414edce5f1d6"
+checksum = "561b7691e3377f0ad8fa86eb63357d18f00d4102d8ebb39c8fccf6c6f2313be1"
 dependencies = [
  "gwz-git-url",
  "gwz-git2",
@@ -1383,18 +1383,18 @@ dependencies = [
 
 [[package]]
 name = "gwz-work-detector"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a44e76738cdb8a4b561fa9f57e0fca35934d398e9f406b2f9f96b00111ca78fa"
+checksum = "e663ecce31148a4a3abfb8bb9e2d49ab521a5f6532d5196a67cd1904539988af"
 dependencies = [
  "gwz-repo-contract",
 ]
 
 [[package]]
 name = "gwz-workspace-install"
-version = "0.0.18"
+version = "0.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5edd2a1d864b4a7f9ad388b70eaabd0d7a398f210a71d0f8b9b77937163df333"
+checksum = "1c0eeb0df30ca54621ce3b5d0f16dda3520a62c6a25550b8631a2e4773777704"
 dependencies = [
  "gwz-copy-contract",
  "gwz-family-model",
@@ -3035,18 +3035,18 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.30"
+version = "2.0.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e72bd5725cd8a3a56d81a92de131c7ee547b4197a9936e3002faa58f2ab4fbf9"
+checksum = "57fbff919f794f6ba95147b59dae8081ef492bc1074df2c8b37ce353e448a76c"
 dependencies = [
  "thiserror-impl",
 ]
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.30"
+version = "2.0.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ae202eebd806adbad2b4f062a93543f8994f95f6fb710b3a6a57b4b1a3f6b38"
+checksum = "297f3dfdf5dc109245ee931890ac18b1c6f7402c64f9d30f011c9130f85afe1e"
 dependencies = [
  "proc-macro2",
  "quote",

@@ -9,6 +9,30 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.5.1: merges that stopped half way
+
+1.5.1 (2027-01-02). Four faults of `gwz merge` are mended, all older than 1.5.0. Only the last one could lose work.
+
+- **A merge that moves a submodule's commit completes.** It used to stop after it had moved the repository, and both
+  `--continue` and `--abort` refused. As with `git merge`, the submodule's own files stay where they are until you run
+  `git submodule update`. That is no longer in the way of the next `gwz merge`. If both sides moved the submodule, that is a conflict
+  to resolve or to abort, and neither touches the files in the submodule. If a merge added a submodule and you have worked in it, `--abort` says so and waits.
+  If the other side removed or replaced a submodule and yours has work in it, or is a repository of its own, the merge says so and does not begin.
+  The same fault made `gwz pull` report a failure after it had moved the repository.
+- **A merge right after a `gwz commit` in a member completes.** The commit leaves a new lock staged in the workspace
+  root. A merge of some members then stopped with `MergeDrift`. Now the lock goes into the commit of the merge.
+- **What a merge cannot commit, it refuses before it changes anything.** If `gwz.conf` in the workspace root has other changes that are not
+  committed, such as a new member, `gwz merge` of members says so, and asks you to commit them first.
+- **Ctrl-C, `kill` or a closed terminal leaves no lock file and no half-written files** in `gwz merge`, `gwz stash` and
+  `gwz branch`, or when `gwz pull` updates a branch. The repositories where the writing has begun are finished first, and then `gwz` ends. 1.5.0 did that only for `gwz commit`,
+  `gwz tag` and `gwz add`. Two cases are not covered yet: the moment in which a fetch writes what it got, and a `gwz pull` with `core.process = child`.
+- **A merge no longer deletes a nested repository.** That is one with its own `.git` folder which a member records like a submodule. If the other
+  side had removed it, the merge deleted it with all its commits. Now it says so and does not begin. `gwz pull --sync rebase` can still do this.
+
+**If a merge still hangs from an earlier version,** run `gwz merge --abort` with 1.5.1, without `--preserve`, before you resolve or
+commit anything, and then merge again. If it stopped without a conflict, `gwz merge --continue` works too. If you have already resolved a
+conflict in a submodule and `gwz merge --abort` refuses, run `git merge --abort` in that member, and then `gwz merge --abort`.
+
 ## 1.5.0: everyday commands without Git
 
 1.5.0 (2027-01-02).

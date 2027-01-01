@@ -1,6 +1,6 @@
 [package]
 name = "gwz"
-version = "1.5.0"
+version = "1.5.1"
 edition = "2024"
 license = "GPL-2.0-or-later"
 rust-version = "1.95"
@@ -43,7 +43,7 @@ clap = { version = "4", features = ["derive", "wrap_help"] }
 console = "0.16"
 ctrlc = "3.5"
 gwz-connect = { version = "0.3.0" }
-gwz-core = "=1.5.0"
+gwz-core = "=1.5.1"
 gwz-git-url = { version = "0.3.0" }
 gwz-process = { version = "0.3.0" }
 gwz-http = { version = "0.3.0" }
