@@ -51,6 +51,7 @@ gwz-ssh = { path = "../gwz-crates/crates/gwz-ssh", version = "0.3.0" }
 serde_json = "1"
 
 [target.'cfg(unix)'.dependencies]
+libc = "0.2"
 rustix = { version = "1.1.7", features = ["process"] }
 signal-hook = { version = "0.3", default-features = false }
 
@@ -61,7 +62,6 @@ git2 = { package = "gwz-git2", path = "../git2-rs", version = "=0.21.2" }
 sha2 = "0.10"
 
 [target.'cfg(unix)'.dev-dependencies]
-libc = "0.2"
 rustix = { version = "1.1.7", features = ["pty", "stdio"] }
 
 [target.'cfg(windows)'.dev-dependencies]

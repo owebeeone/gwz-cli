@@ -3,6 +3,7 @@
 //! | While this runs | Ctrl-C |
 //! |---|---|
 //! | `git commit`, `git tag`, `git worktree add` | ends it; `gwz` reports what it has done, then ends |
+//! | a commit or a tag that `gwz` makes itself | is heard when that is made, in less than a second; `gwz` reports what it has done, then ends |
 //! | libgit2, at work with a remote that is a folder on this machine | ends `gwz` at once: nothing else can stop libgit2 at any moment |
 //! | another part of `fetch`, `pull`, `clone`, `push`, `tag`, `materialize`, `repo clone`, `init` with sources | ends a credential helper or a connection; no other repository is started; `gwz` records and reports what it has done, then ends |
 //! | a pager, a `gwz forall` command | is the program's to act on; `gwz` waits for it, then ends |
@@ -15,12 +16,17 @@
 //! `gwz-process`) that an ended `git commit` gets with its hooks: they still have
 //! the terminal, so it may reach only them. A `gwz` started with SIGINT ignored, as
 //! in the background of a script, goes on ignoring it.
+//!
+//! What else ends `gwz` by a signal (a closed terminal, `kill`) does so at once, but not in
+//! the middle of a commit or a tag that it makes itself: that would leave lock files, and
+//! Git then refuses to work in the repository. So that is finished first, also at a second
+//! Ctrl-C.
 
 use std::io::{IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitStatus;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use gwz_connect::{CallContext, Cancel, CancelGuard, Connector, Several};
@@ -44,6 +50,27 @@ pub(crate) struct Interrupt {
     /// What reaches remotes, for the whole run: its operations share the connections.
     connector: Option<Arc<dyn Connector>>,
     home: Option<PathBuf>,
+    finishing: Finishing,
+}
+
+/// Lets nothing end `gwz` in the middle of a piece of work.
+#[derive(Clone, Default)]
+struct Finishing {
+    at_work: Arc<Mutex<()>>,
+    signals: platform::OtherSignals,
+}
+
+impl Finishing {
+    fn run(&self, work: &mut dyn FnMut()) {
+        let _at_work = self.finished();
+        let _put_off = self.signals.put_off();
+        work();
+    }
+
+    /// Waits for the work. While the answer lives, no other begins.
+    fn finished(&self) -> MutexGuard<'_, ()> {
+        self.at_work.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 /// Shown at once, whatever the command prints; on a terminal in place of the progress line.
@@ -63,6 +90,8 @@ impl Interrupt {
         let mut interrupt = Self::default();
         let cancel = interrupt.cancel.clone();
         let received = Arc::clone(&interrupt.received);
+        let finishing = interrupt.finishing.clone();
+        finishing.signals.listen();
         let handler = move || {
             // Whoever starts a program registers a callback first, and looks at
             // the signal after that. So if nobody was waiting, no such program
@@ -70,6 +99,7 @@ impl Interrupt {
             // leaves none behind. Otherwise the main thread has a program to
             // see out, and ends the process afterwards.
             if platform::is_second(&cancel, &received) || !cancel.cancel() {
+                let _finished = finishing.finished();
                 platform::end(false);
             }
         };
@@ -113,8 +143,10 @@ impl Interrupt {
     /// at work with a remote that is a folder.
     pub(crate) fn backend(&self) -> Git2Backend {
         let received = Arc::clone(&self.received);
+        let finishing = self.finishing.clone();
         let mut backend = Git2Backend::for_operation(self.cancel.clone(), self.terminal.clone())
-            .ending_process_with(move || platform::end(!received.load(Ordering::SeqCst)));
+            .ending_process_with(move || platform::end(!received.load(Ordering::SeqCst)))
+            .finishing_with(move |work| finishing.run(work));
         if let Some(home) = &self.home {
             backend = backend.with_home(home.clone());
         }
@@ -198,11 +230,75 @@ pub(crate) fn unheard() -> CallContext {
 
 #[cfg(unix)]
 mod platform {
+    use std::sync::atomic::AtomicUsize;
+
     use super::{Arc, AtomicBool, Cancel, ExitStatus, Ordering, Write as _};
     use rustix::process::{Signal, kill_current_process_group};
-    use signal_hook::consts::SIGINT;
+    use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
     use signal_hook::flag;
     use signal_hook::low_level::emulate_default_handler;
+
+    /// The signals that end `gwz` by themselves, and can be put off.
+    #[derive(Clone)]
+    pub(super) struct OtherSignals {
+        ends: Arc<AtomicBool>,
+        /// The last one, or 0.
+        came: Arc<AtomicUsize>,
+    }
+
+    impl Default for OtherSignals {
+        fn default() -> Self {
+            Self {
+                ends: Arc::new(AtomicBool::new(true)),
+                came: Arc::default(),
+            }
+        }
+    }
+
+    impl OtherSignals {
+        /// Without this, or if it fails, nothing puts them off.
+        pub(super) fn listen(&self) {
+            for signal in [SIGHUP, SIGQUIT, SIGTERM] {
+                // As under `nohup`.
+                if is_ignored(signal) {
+                    continue;
+                }
+                let ends = Arc::clone(&self.ends);
+                if flag::register_conditional_default(signal, ends).is_ok() {
+                    let number = usize::try_from(signal).unwrap_or_default();
+                    let _ = flag::register_usize(signal, Arc::clone(&self.came), number);
+                }
+            }
+        }
+
+        /// Until the answer is dropped, which ends the process if one of them came.
+        pub(super) fn put_off(&self) -> PutOff<'_> {
+            self.ends.store(false, Ordering::SeqCst);
+            PutOff(self)
+        }
+    }
+
+    pub(super) struct PutOff<'a>(&'a OtherSignals);
+
+    impl Drop for PutOff<'_> {
+        fn drop(&mut self) {
+            self.0.ends.store(true, Ordering::SeqCst);
+            let came = self.0.came.load(Ordering::SeqCst);
+            if let Ok(signal @ 1..) = i32::try_from(came) {
+                let _ = emulate_default_handler(signal);
+            }
+        }
+    }
+
+    fn is_ignored(signal: i32) -> bool {
+        let mut now = std::mem::MaybeUninit::<libc::sigaction>::uninit();
+        // SAFETY: with no new action it only writes the present one, to a place of that type,
+        // which is read only if it was written.
+        unsafe {
+            libc::sigaction(signal, std::ptr::null(), now.as_mut_ptr()) == 0
+                && now.assume_init().sa_sigaction == libc::SIG_IGN
+        }
+    }
 
     /// Sets `received` as soon as the signal comes, before the handler runs.
     pub(super) fn note_signals(received: &Arc<AtomicBool>) {
@@ -245,6 +341,19 @@ mod platform {
 #[cfg(not(unix))]
 mod platform {
     use super::{Arc, AtomicBool, Cancel, ExitStatus, Ordering};
+
+    /// Nothing here can put off what else ends a process.
+    #[derive(Clone, Default)]
+    pub(super) struct OtherSignals;
+
+    impl OtherSignals {
+        pub(super) fn listen(&self) {}
+
+        /// The answer is for the other systems.
+        pub(super) fn put_off(&self) -> Self {
+            self.clone()
+        }
+    }
 
     pub(super) fn note_signals(_received: &Arc<AtomicBool>) {}
 
@@ -294,6 +403,86 @@ mod tests {
             .status()
             .unwrap();
         assert_eq!(status.signal(), Some(signal_hook::consts::SIGINT));
+    }
+
+    /// The test runs itself again as the program that works, and sends it the signals.
+    #[test]
+    fn work_with_lock_files_is_finished_before_a_signal_ends_the_process() {
+        use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
+        use std::io::BufRead as _;
+        const VARIABLE: &str = "GWZ_TEST_WORKS_DURING_SIGNALS";
+        if let Some(ignored) = std::env::var_os(VARIABLE) {
+            if ignored == "ignored" {
+                // SAFETY: a plain system call.
+                unsafe { libc::signal(SIGHUP, libc::SIG_IGN) };
+            }
+            let interrupt = Interrupt::listen();
+            interrupt.finishing.run(&mut || {
+                println!("\nat work");
+                let mut line = String::new();
+                std::io::stdin().read_line(&mut line).unwrap();
+                println!("\nfinished");
+            });
+            println!("\nafter it");
+            std::io::stdin().read_line(&mut String::new()).unwrap();
+            interrupt.exit(0);
+        }
+        let name = std::thread::current().name().unwrap().to_owned();
+        for (ignored, during, after, ends, last) in [
+            ("no", &[SIGTERM][..], None, Some(SIGTERM), "finished"),
+            ("no", &[SIGHUP, SIGHUP], None, Some(SIGHUP), "finished"),
+            ("no", &[SIGQUIT], None, Some(SIGQUIT), "finished"),
+            ("no", &[SIGINT, SIGINT], None, Some(SIGINT), "finished"),
+            ("no", &[], Some(SIGTERM), Some(SIGTERM), "after it"),
+            ("ignored", &[SIGHUP], Some(SIGHUP), None, "after it"),
+        ] {
+            let mut program = Command::new(std::env::current_exe().unwrap())
+                .args([&name, "--exact", "--nocapture"])
+                .env(VARIABLE, ignored)
+                .process_group(0)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let id = rustix::process::Pid::from_child(&program);
+            let send = |signal| {
+                let signal = rustix::process::Signal::from_named_raw(signal).unwrap();
+                rustix::process::kill_process(id, signal).unwrap();
+                // Time for the handler, which would end it here.
+                std::thread::sleep(Duration::from_millis(50));
+            };
+            let mut keys = program.stdin.take().unwrap();
+            let lines = std::io::BufReader::new(program.stdout.take().unwrap()).lines();
+            let mut seen = Vec::new();
+            for line in lines {
+                let line = line.unwrap();
+                match line.as_str() {
+                    "at work" => {
+                        during.iter().copied().for_each(send);
+                        let _ = keys.write_all(b"\n");
+                    }
+                    "after it" => {
+                        after.into_iter().for_each(send);
+                        let _ = keys.write_all(b"\n");
+                    }
+                    _ => {}
+                }
+                seen.push(line);
+            }
+            let status = program.wait().unwrap();
+            assert_eq!(status.signal(), ends, "{during:?} {after:?}: {seen:?}");
+            let told = ["at work", "finished", "after it"];
+            let told: Vec<_> = seen
+                .iter()
+                .map(String::as_str)
+                .filter(|line| told.contains(line))
+                .collect();
+            assert_eq!(told[1], "finished", "{during:?}");
+            // The handler of a Ctrl-C has a thread of its own, which ends it a moment later.
+            if !during.contains(&SIGINT) {
+                assert_eq!(*told.last().unwrap(), last, "{during:?} {after:?}");
+            }
+        }
     }
 
     /// A command may be done while threads still use the crypto library, which ends the

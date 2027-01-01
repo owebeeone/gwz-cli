@@ -93,6 +93,17 @@ impl Place {
         done(arguments, &self.gwz(arguments))
     }
 
+    /// The member `zoo` beside `app`, each with a change, and `zoo` with a hook for Git.
+    fn zoo_needs_git(&self) {
+        self.works(&["repo", "clone", &self.remote(), "zoo"]);
+        self.change("one.txt", "1\n");
+        fs::write(self.at("ws/zoo/one.txt"), "1\n").unwrap();
+        self.works(&["add", "zoo/one.txt"]);
+        let zoo = Repository::open(self.at("ws/zoo")).unwrap();
+        let mut config = zoo.config().unwrap();
+        config.set_str("hook.mine.event", "any").unwrap();
+    }
+
     /// The command fails for want of Git, says `why`, and changes no commit and no tag.
     fn needs_git(&self, arguments: &[&str], why: &str) {
         let state = || {
@@ -248,6 +259,28 @@ fn what_one_repository_needs_git_for_stops_the_command_before_the_first() {
     assert_eq!(state(), before);
 }
 
+/// A lock that another command holds, or that one left when it crashed.
+#[test]
+fn a_repository_that_is_locked_is_named_before_the_first_commit() {
+    let place = Place::new();
+    place.zoo_needs_git();
+    let zoo = Repository::open(place.at("ws/zoo")).unwrap();
+    zoo.config().unwrap().remove("hook.mine.event").unwrap();
+    let lock = place.at("ws/zoo/.git/index.lock");
+    fs::write(&lock, "").unwrap();
+    let before = place.app().head().unwrap().target();
+    let output = place.gwz(&["commit", "-m", "one"]);
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        said.contains("index.lock' exists: another command"),
+        "{said}"
+    );
+    assert!(!said.contains("program git"), "{said}");
+    assert_eq!(place.app().head().unwrap().target(), before);
+    fs::remove_file(&lock).unwrap();
+    place.works(&["commit", "-m", "one"]);
+}
+
 /// The special forms of Git are its own.
 #[test]
 fn a_path_in_a_form_of_git_says_that_only_git_can_look_for_it() {
@@ -259,6 +292,37 @@ fn a_path_in_a_form_of_git_says_that_only_git_can_look_for_it() {
 
 cfg_if::cfg_if! {
     if #[cfg(unix)] {
+        /// As on a Mac without the developer tools.
+        #[test]
+        fn a_git_that_does_not_work_is_no_git() {
+            use std::os::unix::fs::PermissionsExt;
+            let place = Place::new();
+            place.zoo_needs_git();
+            let programs = place.at("programs");
+            fs::create_dir(&programs).unwrap();
+            let git = programs.join("git");
+            fs::write(&git, "#!/bin/sh\necho 'no developer tools' >&2\nexit 1\n").unwrap();
+            let heads = || {
+                ["ws/app", "ws/zoo", "ws"].map(|name| {
+                    let repository = Repository::open(place.at(name)).unwrap();
+                    let tags = repository.tag_names(None).unwrap().len();
+                    (repository.head().ok().and_then(|head| head.target()), tags)
+                })
+            };
+            let before = heads();
+            for (mode, said_by_git) in [(0o755, "no developer tools"), (0o644, "ermission denied")] {
+                fs::set_permissions(&git, PermissionsExt::from_mode(mode)).unwrap();
+                for arguments in [&["commit", "-m", "one"][..], &["tag", "v1", "-m", "one"]] {
+                    let output = place.gwz_in(&place.at("ws"), &programs, arguments);
+                    let said = String::from_utf8_lossy(&output.stderr);
+                    for part in ["which does not work: the hook hook.mine.event", said_by_git] {
+                        assert!(said.contains(part), "{arguments:?} {mode:o}: {said}");
+                    }
+                    assert_eq!(heads(), before, "{arguments:?}");
+                }
+            }
+        }
+
         /// A condition of Git's configuration counts for a folder by the name that the user
         /// came there by, and by its real one. A commit says the same by gwz and by Git.
         #[test]

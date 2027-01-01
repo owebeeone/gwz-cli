@@ -140,6 +140,52 @@ impl Drop for Session {
 }
 
 /// As the terminal gives Ctrl-C to the shell and to all that it runs.
+/// Whatever ends `gwz` while it makes a commit itself: afterwards Git can work there.
+#[test]
+fn no_signal_during_a_commit_leaves_a_lock() {
+    let workspace = Workspace::new("signals-in-a-commit");
+    let member = MEMBERS[0];
+    let lock = workspace.path(member).join(".git/index.lock");
+    // So many files that it takes a while to write their tree.
+    let blob = workspace.git(member, &["hash-object", "-w", "--stdin"]);
+    let mut entries = String::new();
+    for number in 0..20_000 {
+        entries += &format!("100644 {}\tfolder-{}/{number}\n", blob.trim(), number % 200);
+    }
+    let mut during = 0;
+    for (number, signal) in [Signal::INT, Signal::TERM, Signal::HUP]
+        .iter()
+        .cycle()
+        .take(12)
+        .enumerate()
+    {
+        let list = workspace.path("list");
+        entries += &format!("100644 {}\tround-{number}\n", blob.trim());
+        fs::write(&list, &entries).unwrap();
+        let mut git = workspace.command("git");
+        git.args(["-C", member, "update-index", "--index-info"]);
+        output(git.stdin(File::open(&list).unwrap()));
+        let mut gwz = workspace.gwz("none");
+        gwz.args(["--target", member, "commit", "-m", "many"]);
+        let mut session = Session::start(&gwz, None);
+        let id = Pid::from_child(&session.program);
+        while !lock.exists() && session.program.try_wait().unwrap().is_none() {
+            thread::yield_now();
+        }
+        if kill_process(id, *signal).is_ok() && lock.exists() {
+            during += 1;
+        }
+        let _ = session.program.wait().unwrap();
+        for left in ["index.lock", "HEAD.lock", "refs/heads/main.lock"] {
+            let left = workspace.path(member).join(".git").join(left);
+            assert!(!left.exists(), "{signal:?}: {}", left.display());
+        }
+        workspace.git(member, &["reset", "-q"]);
+    }
+    println!("{during} signals came during the work");
+    assert!(during > 0);
+}
+
 #[test]
 fn one_ctrl_c_ends_a_shell_script_that_runs_gwz_in_a_loop() {
     let workspace = Workspace::new("loop");

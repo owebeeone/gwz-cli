@@ -886,7 +886,8 @@ Argument parsing and top-level CLI construction errors also exit non-zero.
 
 After Ctrl-C, `gwz` ends as an interrupted program does: on Unix it dies of
 SIGINT, which a shell shows as `130`, and on Windows it exits `130`. If the
-Ctrl-C ended a `git commit` or `git tag` that `gwz` ran, there is still one whole
+Ctrl-C ended a `git commit` or `git tag` that `gwz` ran, or came while `gwz` made a
+commit or a tag itself, there is still one whole
 answer first, with the error code `Cancelled` (`cancelled`, 79) for what was not
 done. At any other moment, or after a second Ctrl-C, `gwz` can end without an
 answer.
