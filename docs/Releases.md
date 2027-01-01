@@ -26,8 +26,9 @@ the released CLI rather than unreleased work on `main`.
   `gwz branch`, or when `gwz pull` updates a branch. The repositories where the writing has begun are finished first, and then `gwz` ends. 1.5.0 did that only for `gwz commit`,
   `gwz tag` and `gwz add`. Two cases are not covered yet: the moment in which a fetch writes what it got, and a `gwz pull` with `core.process = child`.
 
-**If a merge still hangs from an earlier version,** run `gwz merge --continue` or `gwz merge --abort` with 1.5.1. Do not commit in the
-workspace root before that: then neither works.
+**If a merge still hangs from an earlier version,** run `gwz merge --abort` with 1.5.1, without `--preserve`, before you resolve or
+commit anything, and then merge again. If it stopped without a conflict, `gwz merge --continue` works too. If you have already resolved a
+conflict in a submodule and `gwz merge --abort` refuses, run `git merge --abort` in that member, and then `gwz merge --abort`.
 
 ## 1.5.0: everyday commands without Git
 
