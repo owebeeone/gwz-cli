@@ -16,7 +16,8 @@ the released CLI rather than unreleased work on `main`.
 - **A merge that moves a submodule's commit completes.** It used to stop after it had moved the repository, and both
   `--continue` and `--abort` refused. As with `git merge`, the submodule's own files stay where they are until you run
   `git submodule update`. That is no longer in the way of the next `gwz merge`. If both sides moved the submodule, that is a conflict
-  to resolve or to abort, and neither touches the files in the submodule. If a merge added a submodule and you have worked in it, `--abort` says so and waits. The same fault made `gwz pull` report a failure after it had moved the repository.
+  to resolve or to abort, and neither touches the files in the submodule. If a merge added a submodule and you have worked in it, `--abort` says so and waits.
+  If the other side removed or replaced a submodule and yours has work in it, or is a repository of its own, the merge says so and does not begin. The same fault made `gwz pull` report a failure after it had moved the repository.
 - **A merge right after a `gwz commit` in a member completes.** The commit leaves a new lock staged in the workspace
   root. A merge of some members then stopped with `MergeDrift`. Now the lock goes into the commit of the merge.
 - **What a merge cannot commit, it refuses before it changes anything.** If `gwz.conf` in the workspace root has other changes that are not
