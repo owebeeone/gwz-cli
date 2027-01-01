@@ -186,8 +186,8 @@ Recovery:
   password too, put your user name in the remote's address, as in `https://NAME@HOST/...`:
   then the Git credential helper is asked instead. Or have it asked whenever a server
   refuses the session, with
-  `git config --file ~/.gwz.conf/config https.refusedWindowsSession askHelper`.
-  [Settings](Settings.md#your-settings-file) says what speaks against it. A `gwz clone` of a
+  `git config --file "$HOME/.gwz.conf/config" https.refusedWindowsSession askHelper`; see
+  [Settings](Settings.md#your-settings-file). A `gwz clone` of a
   workspace leaves out a private member that refuses you, and then shows this as a warning.
 - "The proxy setting ... cannot be used: gwz does not use SOCKS proxies": over HTTPS and
   HTTP `gwz` uses the proxy that Git's `http.proxy` or the variables `https_proxy`,

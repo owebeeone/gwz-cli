@@ -11,8 +11,10 @@ The settings are about your passwords, so a workspace or a repository that you c
 set them: only this file counts, and the files that it includes.
 
 ```sh
-git config --file ~/.gwz.conf/config https.refusedWindowsSession askHelper
+git config --file "$HOME/.gwz.conf/config" https.refusedWindowsSession askHelper
 ```
+
+This works in PowerShell too. In `cmd.exe`, write `"%USERPROFILE%\.gwz.conf\config"`.
 
 | Setting | Values | When there is no file |
 |---|---|---|
@@ -27,9 +29,12 @@ it, and also takes a password. Many company servers do.
 
 - `stop`: the command fails and says so. Put your user name in the address, as in
   `https://NAME@HOST/...`, to have the Git credential helper asked for that remote alone.
-- `askHelper`: the Git credential helper is asked for a password, as `git` does. Somebody who
-  can stand between you and the server with a certificate that your machine trusts could then
-  make the first sign-in fail and be given the password.
+- `askHelper`: the Git credential helper is asked for a password, as `git` does.
+
+`stop` keeps a password from being sent where your Windows account should have been enough. It
+does not protect you from somebody between you and the server with a certificate that your machine
+trusts: a server that asks only for a password gets the helper's answer with either value, as with
+`git`.
 
 **`https.nameWithoutPassword`** is for an address like `https://NAME@HOST/...`.
 
@@ -46,7 +51,7 @@ Nothing is offered before the server asks. Then, in this order:
 2. on Windows, the account that you are signed in with, **to any server that asks for it** with
    Negotiate or NTLM. It is not offered if the address has a password, or has a user name and the
    server also takes a password;
-3. the Git credential helper, asked once in a command for each repository.
+3. the Git credential helper, asked once in a command for each repository, and once more for a push.
 
 A user name and password are sent with Basic only. A server that takes no Basic can be reached
 with the Windows account only.
@@ -78,7 +83,8 @@ The first of these that is set is used:
 1. `remote.<name>.proxy`, `http.<url>.proxy` and `http.proxy` of Git's configuration;
 2. the variables `https_proxy` for HTTPS, `http_proxy` for HTTP, and `all_proxy` for both. The
    first and the last may also be written in capitals;
-3. on Windows, the proxy of the system's settings.
+3. on Windows, the proxy of the machine, which an administrator sets with `netsh winhttp`. The one
+   on the page "Proxy" of the Windows settings is not read.
 
 `no_proxy` names hosts that are reached without one, and an empty setting means none. A proxy may be
 `http://` or `https://`, with a user name and password in its address; no credential helper is asked
