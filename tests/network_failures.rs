@@ -216,7 +216,139 @@ fn a_clone_in_two_processes_contacts_no_host_that_nobody_named_before() {
             "{told}"
         );
         assert_eq!(asked.load(Ordering::SeqCst), expected, "{told}");
+        if !expected {
+            // The user has looked at the addresses, as the message says.
+            let mut again = workspace.gwz();
+            let again = again.current_dir(&clone).arg("materialize").output();
+            let told = String::from_utf8_lossy(&again.unwrap().stderr).into_owned();
+            assert!(asked.swap(false, Ordering::SeqCst), "{told}");
+        }
     }
+}
+
+/// Before the root is published, its members are looked up where the root says they are,
+/// and that may be in no repository of this machine.
+#[test]
+fn a_root_is_published_when_a_member_is_not_here_or_comes_from_a_fork() {
+    for process in ["inside", "child"] {
+        for case in ["missing", "fork"] {
+            let workspace = Workspace::new();
+            workspace.settle("core.process", process);
+            let member = workspace.member();
+            workspace.git(&member, &["push", "-q", "origin", "main"]);
+            let (bare, fork) = (workspace.path("app.git"), workspace.path("fork.git"));
+            workspace.git(&member, &["clone", "-q", "--bare", &bare, &fork]);
+            let server = Server::new(move |mut stream| {
+                let (request, body) = read_whole_request(&mut stream);
+                serve(&mut stream, &request, &body, &bare);
+            });
+            let url = server.url("http");
+            workspace.git(&member, &["remote", "set-url", "origin", &url]);
+            workspace.succeeds(&["repo", "sync", "repos/app"]);
+            workspace.succeeds(&["capture"]);
+            workspace.git(&workspace.root, &["add", "-A"]);
+            workspace.commit(&workspace.root);
+            workspace.git(&workspace.root, &["tag", "v1"]);
+            match case {
+                "missing" => fs::remove_dir_all(&member).unwrap(),
+                _ => workspace.git(&member, &["remote", "set-url", "origin", &fork]),
+            }
+            println!("{process}, {case}");
+            let root = ["--target", "@root"];
+            workspace.succeeds(&[&root[..], &["push"]].concat());
+            let tag = ["--remote", "origin", "tag", "v1", "--push"];
+            workspace.succeeds(&[&root[..], &tag].concat());
+        }
+    }
+}
+
+/// A proxy can be for remotes of one name only, and the new repository gets that name.
+#[test]
+fn a_proxy_only_for_remotes_of_one_name_is_used_for_a_new_repository() {
+    let workspace = Workspace::new();
+    let asked = Arc::new(AtomicBool::new(false));
+    let noted = Arc::clone(&asked);
+    let server = Server::new(move |stream| {
+        noted.store(true, Ordering::SeqCst);
+        asking(stream);
+    });
+    let member = workspace.member();
+    let url = server.url("http");
+    workspace.git(&member, &["remote", "set-url", "origin", &url]);
+    workspace.succeeds(&["repo", "sync", "repos/app"]);
+    let manifest = workspace.root.join("gwz.conf/gwz.yml");
+    let text = fs::read_to_string(&manifest).unwrap();
+    assert!(text.contains("name: origin"), "{text}");
+    fs::write(&manifest, text.replace("name: origin", "name: upstream")).unwrap();
+    workspace.succeeds(&["init", "--update", "--force"]);
+    fs::remove_dir_all(&member).unwrap();
+    let proxy = ["remote.upstream.proxy", "http://127.0.0.1:1"];
+    let set = [&["config", "--global"], &proxy[..]].concat();
+    workspace.git(&workspace.root, &set);
+    for process in ["inside", "child"] {
+        workspace.settle("core.process", process);
+        let output = workspace.gwz().arg("materialize").output().unwrap();
+        let told = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            told.contains("no connection to the proxy"),
+            "{process}: {told}"
+        );
+        assert!(!asked.load(Ordering::SeqCst), "{process}");
+    }
+}
+
+/// Whether gwz runs in one process or in two, such a key is found before anything is sent.
+#[test]
+fn a_key_that_cannot_be_used_has_the_same_code_in_both_processes() {
+    let workspace = Workspace::new();
+    let asked = Arc::new(AtomicBool::new(false));
+    let noted = Arc::clone(&asked);
+    let server = Server::new(move |_| noted.store(true, Ordering::SeqCst));
+    let member = workspace.member();
+    workspace.git(
+        &member,
+        &["remote", "set-url", "origin", &server.url("ssh")],
+    );
+    let (locked, folder) = (workspace.path("locked"), workspace.path("seed"));
+    fs::write(&locked, "a key").unwrap();
+    let mut keys = vec![folder, workspace.path("nowhere")];
+    cfg_if::cfg_if! {
+        if #[cfg(unix)] {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&locked, PermissionsExt::from_mode(0o000)).unwrap();
+            // Root may read it all the same.
+            if fs::File::open(&locked).is_err() {
+                keys.push(locked);
+            }
+        }
+    }
+    for key in &keys {
+        for settled in [false, true] {
+            if settled {
+                let setting = ["config", "remote.origin.gwzSshIdentity", key];
+                workspace.git(&member, &setting);
+            }
+            let codes = ["inside", "child"].map(|process| {
+                let mut gwz = Command::new(env!("CARGO_BIN_EXE_gwz"));
+                workspace.isolate(gwz.current_dir(&workspace.root));
+                gwz.args(["--json", "--core-process", process, "--target", "repos/app"]);
+                if !settled {
+                    gwz.args(["--identity", key]);
+                }
+                let output = gwz.arg("fetch").output().unwrap();
+                assert!(!output.status.success());
+                codes(&output)
+            });
+            println!("{key}, {settled}: {codes:?}");
+            assert_eq!(codes[0], codes[1], "{key}, {settled}");
+            assert_eq!(codes[0].len(), 1, "{key}, {settled}");
+        }
+        workspace.git(
+            &member,
+            &["config", "--unset", "remote.origin.gwzSshIdentity"],
+        );
+    }
+    assert!(!asked.load(Ordering::SeqCst));
 }
 
 /// Of a new repository, only the core knows the folder when remotes are reached.

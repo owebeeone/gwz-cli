@@ -15,9 +15,16 @@ Not released yet.
 
 With `core.process = child` in `~/.gwz.conf/config`, or `--core-process child` for one command,
 the part of `gwz` that works on repositories runs in a process of its own in every command that
-reaches a remote. That process holds no keys, passwords or connections: the `gwz` that you started
-gives it what the command needs from your workspace's remotes, and nothing else. See
-[Two Processes](Settings.md#two-processes). Without the setting `gwz` runs in one process, as before.
+reaches a remote. That process does not use your keys, the SSH agent or a credential helper, and makes no
+connections: the `gwz` that you started gives it what the command needs from your workspace's remotes.
+Without the setting `gwz` runs in one process, as before.
+
+- This keeps the core from *using* your credentials. It does not make it *unable* to: both processes run
+  under your account. A password that is written in an address is known to both.
+- In this mode a clone fails if a member is on a host that neither you nor the workspace has named
+  before. The message says what to do; `core.cloneHosts = any` allows every host.
+
+See [Two Processes](Settings.md#two-processes).
 
 ## 1.2.0: HTTPS through gwz's own connections
 

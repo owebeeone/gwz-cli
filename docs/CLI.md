@@ -164,8 +164,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -286,8 +289,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -419,8 +425,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -565,8 +574,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -688,8 +700,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -837,8 +852,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -973,8 +991,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -1206,8 +1227,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -1368,8 +1392,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -1506,8 +1533,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -1632,8 +1662,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -1770,8 +1803,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -1927,8 +1963,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -2062,8 +2101,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -2249,8 +2291,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -2437,8 +2482,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -2577,8 +2625,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -2775,8 +2826,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -2923,8 +2977,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -3094,8 +3151,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -3238,8 +3298,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -3363,8 +3426,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -3547,8 +3613,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -3707,8 +3776,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -3877,8 +3949,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -4003,8 +4078,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -4146,8 +4224,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -4285,8 +4366,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -4425,8 +4509,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -4563,8 +4650,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -4697,8 +4787,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -4825,8 +4918,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -4953,8 +5049,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -5095,8 +5194,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -5235,8 +5337,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -5372,8 +5477,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -5505,8 +5613,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -5622,8 +5733,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -5740,8 +5854,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -5858,8 +5975,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -5976,8 +6096,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 ```
@@ -6110,8 +6233,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 
@@ -6263,8 +6389,11 @@ Global Options:
       --core-process <where>
           Where the part of gwz runs that works on your repositories and holds no credentials, in a
           command that reaches remotes: `inside` this process, or in a `child` process, which then
-          gets from remotes only what the command needs. The setting `core.process` in
-          `~/.gwz.conf/config` is the default, and is `inside` unless you change it.
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
 
           [possible values: inside, child]
 

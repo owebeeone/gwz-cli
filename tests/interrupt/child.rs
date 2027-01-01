@@ -49,6 +49,82 @@ fn a_gwz_whose_core_is_killed_says_so_and_the_workspace_can_be_used() {
     workspace.succeeds(&["pull"]);
 }
 
+/// libgit2 does not look at a cancel while it writes files.
+#[test]
+fn a_core_that_writes_files_ends_soon_after_its_gwz() {
+    const MANY: usize = 60_000;
+    /// The core gives itself one second, and the machine may be busy.
+    const SOON: Duration = Duration::from_secs(8);
+    for how in ["killed", "two Ctrl-C"] {
+        let workspace = Workspace::ready_to_pull("child-files", &["a", "b"]);
+        let member = workspace.path("repos/a");
+        commit_files(&workspace, "../a", MANY);
+        let head = workspace.git("repos/a", &["rev-parse", "HEAD"]);
+        let mut gwz = workspace.command(env!("CARGO_BIN_EXE_gwz"));
+        gwz.args(["--core-process", "child", "pull"]);
+        let written = || fs::read_dir(member.join("many")).map_or(0, Iterator::count);
+        let begun = || eventually("files are written", || written() > 0);
+        let core = match how {
+            "killed" => {
+                gwz.stdout(Stdio::null()).stderr(Stdio::null());
+                let mut gwz = gwz.spawn().unwrap();
+                begun();
+                let core = core_of(gwz.id()).expect("a core");
+                gwz.kill().unwrap();
+                gwz.wait().unwrap();
+                core
+            }
+            _ => {
+                let mut session = Session::start(&gwz, None);
+                begun();
+                let core = core_of(session.id()).expect("a core");
+                session.press_ctrl_c();
+                // The second is to be one of its own.
+                sleep(Duration::from_millis(100));
+                session.press_ctrl_c();
+                assert_eq!(session.end(), End::Interrupted, "{}", session.screen());
+                core
+            }
+        };
+        let ended = Instant::now();
+        eventually("the core ends", || !is_alive(core));
+        println!(
+            "{how}: gone after {:?}, {} files",
+            ended.elapsed(),
+            written()
+        );
+        assert!(ended.elapsed() < SOON, "{how}: {:?}", ended.elapsed());
+        assert!(written() < MANY, "{how}: it has written them all");
+        assert_eq!(workspace.git("repos/a", &["rev-parse", "HEAD"]), head);
+        // What a single process leaves when it is killed.
+        for lock in ["index.lock", "refs/heads/main.lock"] {
+            let _ = fs::remove_file(member.join(".git").join(lock));
+        }
+        fs::remove_dir_all(member.join("many")).unwrap();
+        workspace.git("repos/a", &["reset", "-q", "--hard"]);
+        workspace.succeeds(&["capture"]);
+    }
+}
+
+/// Commits so many files in the folder `many` of `repository`.
+fn commit_files(workspace: &Workspace, repository: &str, many: usize) {
+    let mut commit = "commit refs/heads/main\ncommitter F <f@example.invalid> 1800000000 +0000\n\
+                      data 4\nmany\nfrom refs/heads/main^0\n"
+        .to_owned();
+    for number in 0..many {
+        commit += &format!("M 100644 inline many/{number}\ndata 2\nx\n\n");
+    }
+    let mut git = workspace.command("git");
+    git.current_dir(workspace.path(repository))
+        .args(["fast-import", "--quiet"])
+        .stdin(Stdio::piped());
+    let mut git = git.spawn().unwrap();
+    let mut input = git.stdin.take().unwrap();
+    input.write_all(commit.as_bytes()).unwrap();
+    drop(input);
+    assert!(git.wait().unwrap().success());
+}
+
 /// Each side names both versions, and neither does any work.
 #[test]
 fn a_core_of_another_version_is_refused() {

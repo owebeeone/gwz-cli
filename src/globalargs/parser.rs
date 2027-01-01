@@ -239,8 +239,8 @@ pub(crate) struct GlobalArgs {
         global = true,
         value_enum,
         value_name = "where",
-        help = "Run the part of gwz that works on repositories in this process or in its own",
-        long_help = "Where the part of gwz runs that works on your repositories and holds no credentials, in a command that reaches remotes: `inside` this process, or in a `child` process, which then gets from remotes only what the command needs. The setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you change it."
+        help = "Run the core of gwz `inside` this process (default) or in a `child` process",
+        long_help = "Where the part of gwz runs that works on your repositories and holds no credentials, in a command that reaches remotes: `inside` this process, or in a `child` process, which then gets from remotes only what the command needs. Any other command ignores this option and runs in one process. In a `child`, a command that clones reaches only hosts that you or the workspace have named before, unless the setting `core.cloneHosts` is `any`. The setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you change it."
     )]
     pub(crate) core_process: Option<CoreProcessArg>,
 }

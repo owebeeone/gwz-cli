@@ -54,25 +54,42 @@ connections, and asks another part for what it needs from remotes.
 
 - `core.process = inside`: both run in one process. This starts faster.
 - `core.process = child`: in a command that reaches remotes, the core runs in a process of its own,
-  a child of the `gwz` that you started. `--core-process child` does it for one command. With
-  `gwz-py` the child is the same Python, with nothing but GWZ loaded.
+  a child of the `gwz` that you started. `--core-process child` does it for one command. Commands
+  that reach no remote run in one process with either value.
+
+With `gwz-py` the child is the same Python, with nothing but GWZ loaded. In a program that is not
+run by a Python interpreter, as one made with PyInstaller or one that has Python built in, a call that
+reaches remotes fails with `child` and says so.
 
 The `gwz` that you started reads the workspace before the core does, and then gives the core only
 what the command needs:
 
-- only `gwz push` and `gwz tag` can send anything to a remote;
+- only `gwz push`, `gwz tag --push` and `gwz tag --delete` with a remote can send anything to one,
+  and not in a dry run;
 - only the addresses of your workspace's remotes can be reached. A command that clones can reach
-  other repositories too, on hosts that you or the workspace have named before;
+  other repositories too, on hosts that you or the workspace have named before. One that publishes
+  the workspace can also list the branches of the members that it names;
 - the key, the proxy and whether redirects are followed come from your own configuration,
   whatever the core asks for.
 
 With `core.cloneHosts = any`, a command that clones can reach any host that the workspace names,
 also one that has just arrived with the clone. With `sameHost`, such a command fails and names the
-host. This setting does nothing if the core is not in a process of its own.
+host. Look at the addresses in `gwz.conf/gwz.yml` then: **the next command in that workspace, such as
+`gwz materialize`, reaches them without a question**, because the workspace names them now. This
+setting does nothing if the core is not in a process of its own.
 
-Both processes run under your account, so this keeps the core from *using* your keys by mistake. It
-does not stop a program that wants to read your files. Hooks and filters of your repositories
-run in the core's process or below it, with your account as well.
+What this does not do:
+
+- Both processes run under your account, so it keeps the core from *using* your keys by mistake. It
+  does not stop a program that wants to read your files. Hooks and filters of your repositories
+  run in the core's process or below it, with your account as well.
+- The core can change the files of the workspace, and the next command goes by what these name.
+- The core knows a password or token that is written in the address of a remote or of a proxy, or in
+  an environment variable. It does not get what a credential helper, an agent or a key file holds.
+- If the `gwz` that you started is killed, or ended by a second Ctrl-C, the core can go on for up to one
+  second.
+
+A key file whose name is not UTF-8 cannot be used with `child`.
 
 The two speak over two pipes, and nothing listens on the network. They have to be the same version;
 `gwz` always starts its own program.

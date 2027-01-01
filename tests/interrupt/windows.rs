@@ -18,9 +18,9 @@ use windows_sys::Win32::System::Console::{
 };
 use windows_sys::Win32::System::Threading::{
     CREATE_UNICODE_ENVIRONMENT, CreateProcessW, EXTENDED_STARTUPINFO_PRESENT, GetExitCodeProcess,
-    InitializeProcThreadAttributeList, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, PROCESS_INFORMATION,
-    STARTF_USESTDHANDLES, STARTUPINFOEXW, TerminateProcess, UpdateProcThreadAttribute,
-    WaitForSingleObject,
+    GetProcessId, InitializeProcThreadAttributeList, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE,
+    PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOEXW, TerminateProcess,
+    UpdateProcThreadAttribute, WaitForSingleObject,
 };
 
 use super::*;
@@ -71,6 +71,11 @@ impl Session {
 
     pub fn press_ctrl_c(&mut self) {
         self.keyboard.write_all(b"\x03").unwrap();
+    }
+
+    pub fn id(&self) -> u32 {
+        // SAFETY: the handle of the program is open.
+        unsafe { GetProcessId(self.program.as_raw_handle()) }
     }
 
     pub fn screen(&self) -> String {
