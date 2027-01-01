@@ -34,14 +34,15 @@ SSH works as in 1.1.0.
 
 **Speed**
 
-32 small repositories on GitHub over HTTPS with nothing new, median of 15 runs, in milliseconds:
+Repositories on GitHub over HTTPS with nothing new, median of 15 runs, in milliseconds, 1.1.0 and 1.2.0
+run in turn:
 
-| Command | Mac, 1.1.0 | Mac, 1.2.0 | Raspberry Pi 5, 1.1.0 | Raspberry Pi 5, 1.2.0 |
-|---|---:|---:|---:|---:|
-| `gwz fetch` | 420 | 389 | 604 | 410 |
-| `gwz pull` | 931 | 791 | 1,990 | 1,138 |
-
-With one repository, a command on the Raspberry Pi takes about 0.05 seconds longer than before. On the Mac it does not.
+| Command, repositories | Mac, 1.1.0 | Mac, 1.2.0 | Windows, 1.1.0 | Windows, 1.2.0 | Raspberry Pi 5, 1.1.0 | Raspberry Pi 5, 1.2.0 |
+|---|---:|---:|---:|---:|---:|---:|
+| `gwz fetch`, 1 | 306 | 263 | 259 | 268 | 255 | 277 |
+| `gwz fetch`, 16 | 365 | 291 | 313 | 316 | 290 | 305 |
+| `gwz fetch`, 32 | 410 | 335 | 374 | 354 | 361 | 351 |
+| `gwz pull`, 32 | 921 | 697 | 1,321 | 1,297 | 1,208 | 967 |
 
 **A file with your settings**
 
