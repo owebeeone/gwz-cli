@@ -156,8 +156,8 @@ pub(crate) use url_scheme_arg::*;
 pub use cli_reference::cli_reference_markdown;
 
 /// Runs the command that the arguments of this process name, and ends the process
-/// unless it succeeds. Remotes over SSH are reached through GWZ's own connector, or
-/// through `connector` in its place, with whatever else that serves.
+/// unless it succeeds. Remotes are reached through GWZ's own connectors, or through
+/// `connector` in their place.
 pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
     let mut interrupt = interrupt::Interrupt::listen();
     let mut args = std::env::args_os().skip(1);
@@ -184,10 +184,8 @@ pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
             seconds.saturating_mul(1000).clamp(0, i32::MAX as i64) as i32
         });
     gwz_core::git::set_server_timeout_ms(ssh_timeout_ms);
-    interrupt.reach_remotes(
-        connector,
-        gwz_ssh::Settings::from_environment(gwz_core::git::server_silence()),
-    );
+    let soon = cli.command.is_about_remotes();
+    interrupt.reach_remotes(connector, gwz_core::git::server_silence(), soon);
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => {

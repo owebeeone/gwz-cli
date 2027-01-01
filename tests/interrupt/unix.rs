@@ -275,7 +275,7 @@ fn with_ctrl_c_ignored_a_hook_may_ask_unless_gwz_is_in_the_background() {
     assert_eq!(session.end(), End::Code(0), "{}", session.screen());
 }
 
-/// The first Ctrl-C asks the helper to end, which does not listen.
+/// One that is asked to end, and does not listen, does not keep `gwz` waiting.
 #[test]
 fn a_credential_helper_that_ignores_requests_to_end_dies_with_gwz() {
     for kill in [false, true] {
@@ -283,16 +283,15 @@ fn a_credential_helper_that_ignores_requests_to_end_dies_with_gwz() {
         workspace.stick_helper(|name| workspace.source(name));
         let mut running = Running::start(&workspace, &["fetch"]);
         workspace.wait_for("../home/part.ready");
-        running.session.press_ctrl_c();
-        // Longer than the request takes, and shorter than the helper is given.
-        sleep(Duration::from_millis(300));
         assert!(workspace.held("../home"));
         if kill {
             running.session.program.kill().unwrap();
         } else {
             running.session.press_ctrl_c();
         }
+        let ended = Instant::now();
         running.session.end();
+        assert!(ended.elapsed() < Duration::from_secs(5));
         workspace.assert_gone("../home");
     }
 }
@@ -308,8 +307,8 @@ fn a_credential_helper_that_asks_on_the_terminal_is_named_as_the_problem() {
     assert_eq!(session.end(), End::Code(1), "{}", session.screen());
 }
 
-/// The signal cuts libgit2's wait short, and the handler may run after that. The
-/// load of several at once makes it late more often.
+/// The signal can cut a wait short, and the handler may run after that. The load of
+/// several at once makes it late more often.
 #[test]
 fn ctrl_c_at_any_moment_is_never_a_failure_of_the_network() {
     let one = || {

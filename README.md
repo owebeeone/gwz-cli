@@ -30,9 +30,8 @@ From 1.0.12 you can also build and install it from crates.io:
 cargo install gwz
 ```
 
-That compiles from source, so it needs Rust 1.95 or newer, a C compiler and, on macOS and
-Linux, the OpenSSL development files (Homebrew `openssl@3`, or `libssl-dev` and `pkg-config`
-on Debian and Ubuntu).
+That compiles from source, so it needs Rust 1.95 or newer and a C compiler. Releases
+before 1.2.0 also need the OpenSSL development files on macOS and Linux.
 
 Then follow the [Quick Start](https://owebeeone.github.io/gwz-cli/QuickStart/).
 The [full user documentation](https://owebeeone.github.io/gwz-cli/) covers

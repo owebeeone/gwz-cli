@@ -40,6 +40,7 @@ member repository. Use `--root <path>` only to override that discovery.
 - [Repository Member Lifecycle](RepoLifecycle.md): clone, create, publish,
   detach, attach, evidence-backed re-add, and replacement.
 - [Root Workspaces](RootWorkspace.md): work in a GWZ-managed development root.
+- [Settings](Settings.md): your settings file, signing in over HTTPS, certificates and proxies.
 - [Troubleshooting](Troubleshooting.md): common failures and recovery.
 - [Merge Recovery Runbook](MergeRecovery.md): refused recovery checkouts,
   unavailable rollbacks, and an open merge no command can close.

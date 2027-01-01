@@ -23,8 +23,10 @@ use temp_dir::TempDir;
 
 const ASK: &str = "HTTP/1.1 401 Fixture\r\nWWW-Authenticate: Basic realm=\"fixture\"\r\n\
                    Content-Length: 0\r\nConnection: close\r\n\r\n";
-const ELSEWHERE: &str = "the address leads to another host";
-const UNCLEAR: &str = "the host cannot be told for certain from the address";
+const REFUSED: &str =
+    "the server refused the user name and password from the Git credential helper";
+const ELSEWHERE: &str = "the server redirects to another address, where gwz signs in to nobody";
+const LINE_END: &str = "it holds a control character or a line end";
 
 #[test]
 fn a_helper_is_asked_only_about_the_host_of_the_address() {
@@ -35,7 +37,6 @@ fn a_helper_is_asked_only_about_the_host_of_the_address() {
         for (user, name) in [
             ("", None),
             ("x@", Some("x")),
-            ("x:p%40ss@", Some("x")),
             ("first%40example.com@", Some("first@example.com")),
             ("a%20b%5Cc@", Some("a b\\c")),
             ("github.com%2f@", Some("github.com/")),
@@ -44,15 +45,13 @@ fn a_helper_is_asked_only_about_the_host_of_the_address() {
             ("github.com%5C@", Some("github.com\\")),
             ("github.com\\@", Some("github.com\\")),
             ("x%40github.com%2f@", Some("x@github.com/")),
-            ("x:%40github.com%2f@", Some("x")),
-            ("x:%40github.com%23@", Some("x")),
         ] {
             // The user name is read alike before each host.
             if host == "127.0.0.1" && !["", "github.com%2f@"].contains(&user) {
                 continue;
             }
             let url = format!("http://{user}{host}:{port}/a.git");
-            workspace.every_command_fails(&url, "the server refused the credential");
+            workspace.every_command_fails(&url, REFUSED);
             let asked = workspace.asked();
             assert_eq!(lines(&asked, "host="), only(&format!("{host}:{port}")));
             let names = name.map(only).unwrap_or_default();
@@ -70,10 +69,7 @@ fn an_ipv6_address_is_a_host_too() {
     let workspace = Workspace::new();
     let asking = Asking::at(listener);
     let host = asking.server.address.to_string();
-    workspace.every_command_fails(
-        &format!("http://{host}/a.git"),
-        "the server refused the credential",
-    );
+    workspace.every_command_fails(&format!("http://{host}/a.git"), REFUSED);
     assert_eq!(lines(&workspace.asked(), "host="), only(&host));
     asking.saw_only_answers_for(&[&host]);
 }
@@ -86,24 +82,32 @@ fn a_user_name_cannot_name_a_host() {
     let port = asking.server.address.port();
     for user in ["x%0ahost=github.com", "x%0d%0ahost=github.com"] {
         let url = format!("http://{user}@localhost:{port}/a.git");
-        workspace.every_command_fails(&url, UNCLEAR);
+        workspace.every_command_fails(&url, LINE_END);
         assert_eq!(workspace.asked(), "");
     }
 }
 
-/// Decoded, the address has its host in two places.
+/// Decoded, the address has its host in two places. As it is written it has a password.
 #[test]
-fn a_helper_is_not_asked_where_the_host_is_unclear() {
-    // WinHTTP gives the address as it is written.
-    if cfg!(windows) {
-        return;
-    }
+fn a_password_that_looks_like_a_host_is_a_password() {
     let workspace = Workspace::new();
     let asking = Asking::new();
     let port = asking.server.address.port();
     let url = format!("http://x:%40localhost%3a9%2f@localhost:{port}/a.git");
-    workspace.every_command_fails(&url, UNCLEAR);
-    assert_eq!(workspace.asked(), "");
+    workspace.every_command_fails(&url, REFUSED);
+    // It is asked about the server that refused the password, and about no other.
+    let asked = workspace.asked();
+    let host = format!("host=localhost:{port}");
+    let mut hosts = asked.lines().filter(|line| line.starts_with("host="));
+    assert!(
+        !asked.is_empty() && hosts.all(|line| line == host),
+        "{asked}"
+    );
+    let sent = asking.take();
+    assert!(sent.iter().any(|it| it == "x:@localhost:9/"), "{sent:?}");
+    let answer = format!(":for-localhost:{port}");
+    let expected = |it: &String| it.is_empty() || it == "x:@localhost:9/" || it.ends_with(&answer);
+    assert!(sent.iter().all(expected), "{sent:?}");
 }
 
 #[test]
@@ -141,61 +145,78 @@ fn an_address_with_two_readings_of_its_host_is_refused_before_anything_is_sent()
     }
 }
 
-/// WinHTTP tells libgit2 to follow a redirect only to HTTPS, which needs a
-/// certificate that the system trusts. So the tests with a redirect do nothing there.
-const NO_REDIRECTS: bool = cfg!(windows);
-
-/// On its own host a server may send gwz on to any place, and gwz signs in there.
+/// On its own address a server may send gwz on to any place, and gwz signs in there.
 #[test]
-fn a_redirect_on_the_same_host_is_followed_and_signed_in_to() {
-    if NO_REDIRECTS {
-        return;
-    }
+fn a_redirect_on_the_same_server_is_followed_and_signed_in_to() {
     let workspace = Workspace::new();
-    let asking = Asking::new();
-    let host = asking.server.address.to_string();
-    for user in ["", "x@", "x:%40github.com%2f@", "x%40github.com%2f@"] {
-        let server = redirecting(false, format!("http://{user}{host}/b.git"));
-        workspace.every_command_fails(&server.url(""), "the server refused the credential");
-        assert_eq!(lines(&workspace.asked(), "host="), only(&host), "{user}");
-        asking.saw_only_answers_for(&[&host]);
-    }
-    let server = redirecting(false, format!("http://x%0ahost=github.com:p@{host}/b.git"));
-    workspace.every_command_fails(&server.url(""), UNCLEAR);
-    assert_eq!(workspace.asked(), "");
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&sent);
+    let server = Server::new(move |mut stream| {
+        let (request, _) = read_request(&mut stream);
+        let path = request.split(' ').nth(1).unwrap();
+        let Some(rest) = path.strip_prefix("/a.git") else {
+            seen.lock().unwrap().push(sign_in(&request));
+            let _ = stream.write_all(ASK.as_bytes());
+            return;
+        };
+        let host = header(&request, "host").unwrap();
+        let _ = write!(
+            stream,
+            "HTTP/1.1 302 Fixture\r\nLocation: http://{host}/b.git{rest}\r\n\
+             Content-Length: 0\r\nConnection: close\r\n\r\n"
+        );
+    });
+    workspace.every_command_fails(&server.url(""), REFUSED);
+    let host = server.address.to_string();
+    assert_eq!(lines(&workspace.asked(), "host="), only(&host));
+    let (sent, own) = (sent.lock().unwrap(), format!("u:for-{host}"));
+    assert!(sent.contains(&own), "{sent:?}");
+    assert!(
+        sent.iter().all(|it| *it == own || it.is_empty()),
+        "{sent:?}"
+    );
 }
 
-/// The new host gets no answer of its own.
+/// Such an address could be read as one of another host.
 #[test]
-fn a_redirect_to_another_host_gets_no_sign_in() {
+fn a_redirect_to_an_address_with_a_user_name_is_not_followed() {
+    let workspace = Workspace::new();
+    let asking = Asking::new();
+    let host = asking.server.address;
+    for user in ["x", "u:p", "x:%40github.com%2f", "x%0ahost=github.com:p"] {
+        for asks_first in [false, true] {
+            let server = redirecting(asks_first, format!("http://{user}@{host}/b.git"));
+            let why = "the server redirects to an address that can be read in more than one way";
+            workspace.every_command_fails(&server.url("u:own-password@"), why);
+            assert_eq!(workspace.asked(), "");
+            assert_eq!(asking.take(), [""; 0]);
+        }
+    }
+}
+
+/// Neither another host nor another port of the same one gets an answer of its own.
+#[test]
+fn a_redirect_to_another_server_gets_no_sign_in() {
     a_redirect_leads_elsewhere(false);
 }
 
-/// Nor the one that the old host has been given.
+/// Nor the one that the old server has been given.
 #[test]
-fn a_sign_in_to_the_old_host_does_not_go_along_with_a_redirect() {
+fn a_sign_in_to_the_old_server_does_not_go_along_with_a_redirect() {
     a_redirect_leads_elsewhere(true);
 }
 
 fn a_redirect_leads_elsewhere(asks_first: bool) {
-    if NO_REDIRECTS {
-        return;
-    }
     let workspace = Workspace::new();
     let asking = Asking::new();
     let port = asking.server.address.port();
-    for name in ["localhost", "x@localhost", "github.com%2f.localhost"] {
+    for name in ["localhost", "127.0.0.1"] {
         let to = format!("http://{name}:{port}/a.git");
         let old = redirecting(asks_first, to.clone());
         for user in ["", "u:own-password@"] {
-            let answers = workspace.every_command_fails(&old.url(user), "");
-            // Only the user name that the old host itself put into the address.
+            workspace.every_command_fails(&old.url(user), ELSEWHERE);
             let sent = asking.take();
-            let own = sent.iter().all(|it| it == "x:" || it.is_empty());
-            assert!(own, "{to} {sent:?}");
-            // Some systems do not look up a name that holds a slash.
-            let told = answers.iter().all(|answer| answer.contains(ELSEWHERE));
-            assert!(told || name.contains('%'), "{to} {answers:?}");
+            assert!(sent.iter().all(String::is_empty), "{to} {sent:?}");
             let hosts = lines(&workspace.asked(), "host=");
             let old = only(&old.address.to_string());
             assert!(hosts.is_empty() || hosts == old, "{to} {hosts:?}");
@@ -207,9 +228,6 @@ fn a_redirect_leads_elsewhere(asks_first: bool) {
 /// whether they name all of the address or its start.
 #[test]
 fn a_sign_in_from_the_settings_does_not_go_along_with_a_redirect() {
-    if NO_REDIRECTS {
-        return;
-    }
     let asking = Asking::new();
     let to = format!("http://localhost:{}/a.git", asking.server.address.port());
     let old = redirecting(true, to);
@@ -237,35 +255,18 @@ fn a_sign_in_from_the_settings_does_not_go_along_with_a_redirect() {
         let sent = asking.take();
         assert!(sent.iter().all(String::is_empty), "{rule} {sent:?}");
     }
-    // A rule that gets between gwz and the address it wants to use.
-    let workspace = Workspace::new();
-    let rule = format!("url.{}.insteadOf", old.url("own:secret@"));
-    let set = ["config", "--global", &rule, "gwz:unsigned"];
-    workspace.git(workspace.temp.path(), &set);
-    workspace.every_command_fails(&old.url("u:p@"), "could not be used without");
-    assert_eq!(asking.take(), [""; 0]);
 }
 
-/// libgit2 also refuses a redirect because of its scheme.
 #[test]
-fn a_redirect_to_another_scheme_is_refused_as_before() {
-    if NO_REDIRECTS {
-        return;
-    }
+fn a_redirect_to_another_scheme_is_refused() {
     let workspace = Workspace::new();
     let server = redirecting(true, "ftp://127.0.0.1/a.git".to_owned());
-    let why = "cannot redirect from 'http' to 'ftp'";
-    for answer in workspace.every_command_fails(&server.url("u:p@"), why) {
-        assert!(!answer.contains(ELSEWHERE), "{answer}");
-    }
+    workspace.every_command_fails(&server.url("u:p@"), "RemoteProtocolError");
 }
 
 /// As in 1.0.22, for each command, and the settings keep the address.
 #[test]
 fn a_public_repository_behind_a_redirect_to_another_host_works() {
-    if NO_REDIRECTS {
-        return;
-    }
     let workspace = Workspace::new();
     let sent = Arc::new(Mutex::new(Vec::new()));
     let new = serving(&workspace, false, &sent);
@@ -283,11 +284,12 @@ fn a_public_repository_behind_a_redirect_to_another_host_works() {
     }
     assert_eq!(workspace.asked(), "");
     assert!(sent.lock().unwrap().iter().all(String::is_empty));
-    // Every call obeys the setting, as plain Git. In 1.0.23 only listing refs did.
+    // Every call obeys the setting, as plain Git.
     let no = ["config", "--global", "http.followRedirects", "false"];
     workspace.git(workspace.temp.path(), &no);
     let url = format!("http://{}/app.git", old.address);
-    workspace.every_command_fails(&url, "cannot redirect from");
+    let why = "the server redirects to another address, and gwz does not follow that here";
+    workspace.every_command_fails(&url, why);
 }
 
 /// The helper signs in, for each command and form of address.
@@ -302,19 +304,14 @@ fn a_private_repository_works() {
         workspace.temp.path(),
         &["config", "--global", &base, "short:"],
     );
-    let moved = redirecting(false, format!("http://{}", new.address));
-    let mut urls = vec![
+    for url in [
         format!("http://127.0.0.1:{port}/app.git"),
         format!("http://localhost:{port}/app.git"),
         format!("http://LocalHost:{port}/app.git"),
         format!("http://a%40b.c@localhost:{port}/app.git"),
         format!("http://DOM%5Ca%20b@localhost:{port}/app.git"),
         "short:app.git".to_owned(),
-    ];
-    if !NO_REDIRECTS {
-        urls.push(format!("http://{}/app.git", moved.address));
-    }
-    for url in urls {
+    ] {
         workspace.every_command_works(&url);
         assert!(!workspace.asked().is_empty(), "{url}");
     }
@@ -496,6 +493,12 @@ fn serving(workspace: &Workspace, private: bool, sent: &Arc<Mutex<Vec<String>>>)
     })
 }
 
+/// The value of a header, whose name may be written in small or large letters.
+fn header<'a>(request: &'a str, name: &str) -> Option<&'a str> {
+    let mut lines = request.lines().filter_map(|line| line.split_once(": "));
+    lines.find_map(|(key, value)| key.eq_ignore_ascii_case(name).then_some(value))
+}
+
 /// Reads one HTTP request: its headers and its body. Closing with bytes unread can
 /// reset the connection before the client sees the answer.
 fn read_request(stream: &mut TcpStream) -> (String, Vec<u8>) {
@@ -509,7 +512,7 @@ fn read_request(stream: &mut TcpStream) -> (String, Vec<u8>) {
     }
     let headers = until(stream, b"\r\n\r\n");
     let mut body = Vec::new();
-    if headers.contains("Transfer-Encoding: chunked") {
+    if header(&headers, "transfer-encoding") == Some("chunked") {
         while let Ok(length @ 1..) = usize::from_str_radix(until(stream, b"\r\n").trim(), 16) {
             let mut chunk = vec![0; length + 2];
             let _ = stream.read_exact(&mut chunk);
@@ -517,10 +520,8 @@ fn read_request(stream: &mut TcpStream) -> (String, Vec<u8>) {
         }
         until(stream, b"\r\n");
     } else {
-        let length = headers
-            .lines()
-            .find_map(|line| line.strip_prefix("Content-Length: "))
-            .map_or(0, |length| length.parse().unwrap());
+        let length = header(&headers, "content-length");
+        let length = length.map_or(0, |length| length.parse().unwrap());
         body.resize(length, 0);
         let _ = stream.read_exact(&mut body);
     }
@@ -529,8 +530,8 @@ fn read_request(stream: &mut TcpStream) -> (String, Vec<u8>) {
 
 /// The user name and password that a request carries, or nothing.
 fn sign_in(request: &str) -> String {
-    let mut lines = request.lines();
-    let Some(code) = lines.find_map(|line| line.strip_prefix("Authorization: Basic ")) else {
+    let basic = header(request, "authorization").and_then(|value| value.strip_prefix("Basic "));
+    let Some(code) = basic else {
         return String::new();
     };
     let letters = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

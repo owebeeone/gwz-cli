@@ -230,7 +230,7 @@ pub(crate) struct GlobalArgs {
         value_name = "secs",
         value_parser = parse_non_negative_i64,
         help = "Abort a stalled SSH/network read after N seconds (0 = no timeout, default 9)",
-        long_help = "Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a host that does not answer would hang the command forever. 0 disables the timeout, for the host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5. Defaults to 9."
+        long_help = "Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a host that does not answer would hang the command forever. 0 disables the timeout, for the host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5. Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5 minutes. Defaults to 9."
     )]
     pub(crate) ssh_timeout: Option<i64>,
 }
@@ -371,6 +371,16 @@ pub(crate) enum CommandArgs {
         after_long_help = TAG_AFTER
     )]
     Tag(TagArgs),
+}
+
+impl CommandArgs {
+    /// Whether it is for reaching remotes, so that a connection can be got ready for.
+    pub(crate) fn is_about_remotes(&self) -> bool {
+        matches!(
+            self,
+            Self::Clone(_) | Self::Fetch | Self::Pull(_) | Self::Push(_)
+        )
+    }
 }
 
 #[derive(Clone, Debug, Subcommand)]

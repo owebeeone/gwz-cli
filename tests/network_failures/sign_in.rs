@@ -2,9 +2,8 @@
 //! answer, whatever the address or a redirect says.
 
 use super::*;
-use std::net::ToSocketAddrs;
-use std::process::Stdio;
 
+const ELSEWHERE: &str = "the server redirects to another address, where gwz signs in to nobody";
 const UNAUTHORIZED: &[u8] =
     b"HTTP/1.1 401 Fixture\r\nWWW-Authenticate: Basic realm=\"fixture\"\r\n\
       Content-Length: 0\r\nConnection: close\r\n\r\n";
@@ -24,7 +23,7 @@ impl Asking {
             let request = read_request(&mut stream);
             seen.lock()
                 .unwrap()
-                .push(request.contains("Authorization: "));
+                .push(header(&request, "authorization").is_some());
             let _ = stream.write_all(UNAUTHORIZED);
         });
         Self { server, signed_in }
@@ -44,7 +43,7 @@ fn redirecting(place: String) -> Server {
 fn redirecting_after(asks: bool, place: String) -> Server {
     Server::new(move |mut stream| {
         let request = read_request(&mut stream);
-        if asks && !request.contains("Authorization: ") {
+        if asks && header(&request, "authorization").is_none() {
             let _ = stream.write_all(UNAUTHORIZED);
             return;
         }
@@ -90,14 +89,21 @@ fn a_helper_is_asked_only_about_the_host_of_the_address() {
         ("github.com%2f", "github.com/"),
         ("github.com%3f", "github.com?"),
         ("x%40github.com%23", "x@github.com#"),
-        ("x:p%40ss", "x"),
-        ("x:%40github.com%2f", "x"),
     ] {
         let url = format!("http://{user}@{host}/a.git");
         workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused");
         assert_eq!(lines(&asked, "host="), only(&host.to_string()), "{url}");
         assert_eq!(lines(&asked, "username="), only(name), "{url}");
         assert!(asking.take().contains(&true), "{url}");
+        fs::remove_file(&asked).unwrap();
+    }
+    // With a password in the address too, once that was refused.
+    for user in ["x:p%40ss", "x:%40github.com%2f"] {
+        let url = format!("http://{user}@{host}/a.git");
+        workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused");
+        assert!(asking.take().contains(&true), "{url}");
+        assert_eq!(lines(&asked, "host="), only(&host.to_string()), "{url}");
+        assert_eq!(lines(&asked, "username="), only("x"), "{url}");
         fs::remove_file(&asked).unwrap();
     }
     let port = host.port();
@@ -109,53 +115,33 @@ fn a_helper_is_asked_only_about_the_host_of_the_address() {
     }
 }
 
-/// On its own host a server may send gwz on. Elsewhere it gets no sign-in, not
-/// even one of the host that the address names.
+/// Another host or port than the address names gets no sign-in, whatever the server puts
+/// into the new address.
 #[test]
-fn a_redirect_gets_no_answer_that_is_for_another_host() {
-    // WinHTTP is told of a redirect to HTTPS only, which needs a certificate that
-    // the system trusts.
-    if cfg!(windows) {
-        return;
-    }
+fn a_redirect_gets_no_answer_that_is_for_another_server() {
     let (workspace, asked) = answering();
     let asking = Asking::new();
-    let host = asking.server.address;
-    for place in ["", "x:%40github.com%2f@", "x%40github.com%2f@"] {
-        let server = redirecting(format!("http://{place}{host}/a.git"));
-        workspace.every_command_reports(&server.url("http"), PATIENT, "SignInRefused");
-        assert_eq!(lines(&asked, "host="), only(&host.to_string()), "{place}");
-        fs::remove_file(&asked).unwrap();
-        asking.take();
-    }
-    let port = host.port();
-    for name in ["localhost", "github.com%2f.localhost", "u:p@localhost"] {
-        let server = redirecting(format!("http://{name}:{port}/a.git"));
+    let (host, port) = (asking.server.address, asking.server.address.port());
+    for place in [host.to_string(), format!("localhost:{port}")] {
+        let server = redirecting(format!("http://{place}/a.git"));
         let url = server.url("http");
-        // Linux and macOS 15 do not look up a name that holds a slash; macOS 26 does.
-        let slashed = ("github.com/.localhost", port).to_socket_addrs();
-        let unknown = name.contains('%') && slashed.is_err();
-        let code = ["SignInRefused", "RemoteUnreachable"][usize::from(unknown)];
-        let answers = workspace.every_command_with(&url, PATIENT, &[], &[], code);
-        assert!(!asked.exists(), "{name}");
-        // Only what the server put into the address itself.
-        let signed_in = asking.take().contains(&true);
-        assert_eq!(signed_in, name.starts_with("u:"), "{name}");
-        for answer in answers {
-            assert!(
-                unknown || answer.contains("leads to another host"),
-                "{answer}"
-            );
+        for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused") {
+            assert!(answer.contains(ELSEWHERE), "{answer}");
         }
+        assert!(!asking.take().contains(&true), "{place}");
     }
+    // One with a user name in it could be read as another host, and is not followed.
+    for user in ["x:%40github.com%2f", "x%40github.com%2f", "u:p"] {
+        let server = redirecting(format!("http://{user}@{host}/a.git"));
+        workspace.every_command_reports(&server.url("http"), PATIENT, "RemoteProtocolError");
+        assert!(asking.take().is_empty(), "{user}");
+    }
+    assert!(!asked.exists());
 }
 
 /// As in 1.0.22, where the repository is public.
 #[test]
 fn a_repository_that_has_moved_to_another_host_is_still_read() {
-    if cfg!(windows) {
-        return;
-    }
     let (workspace, asked) = answering();
     let bare = workspace.path("app.git");
     let new = Server::new(move |mut stream| {
@@ -179,18 +165,15 @@ fn a_repository_that_has_moved_to_another_host_is_still_read() {
 /// repository's own settings keep them.
 #[test]
 fn a_sign_in_in_the_address_does_not_go_along_to_another_host() {
-    if cfg!(windows) {
-        return;
-    }
     let (workspace, asked) = answering();
     let asking = Asking::new();
     let elsewhere = format!("http://localhost:{}/a.git", asking.server.address.port());
     let old = redirecting_after(true, elsewhere);
     let url = format!("http://u:p@{}/a.git", old.address);
     for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused") {
-        assert!(answer.contains("leads to another host"), "{answer}");
+        assert!(answer.contains(ELSEWHERE), "{answer}");
     }
-    assert!(asking.take().is_empty());
+    assert!(!asking.take().contains(&true));
     assert!(!asked.exists());
 
     // A public one is read and written.
@@ -199,21 +182,11 @@ fn a_sign_in_in_the_address_does_not_go_along_to_another_host() {
     let seen = Arc::clone(&signed_in);
     let new = Server::new(move |mut stream| {
         let (request, body) = read_whole_request(&mut stream);
-        seen.fetch_or(request.contains("Authorization: "), Ordering::SeqCst);
-        let service = request.split("git-").nth(1).unwrap();
-        let service = service.split(' ').next().unwrap();
-        if request.starts_with("GET ") {
-            return advertise_for(&mut stream, &bare, service);
-        }
-        let mut git = Command::new("git")
-            .args([service, "--stateless-rpc", &bare])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        git.stdin.take().unwrap().write_all(&body).unwrap();
-        let answer = git.wait_with_output().unwrap().stdout;
-        respond(&mut stream, &format!("{service}-result"), &answer);
+        seen.fetch_or(
+            header(&request, "authorization").is_some(),
+            Ordering::SeqCst,
+        );
+        serve(&mut stream, &request, &body, &bare);
     });
     let old = redirecting(format!("http://localhost:{}/a.git", new.address.port()));
     let url = format!("http://u:p@{}/a.git", old.address);
@@ -252,9 +225,6 @@ fn a_sign_in_in_the_address_does_not_go_along_to_another_host() {
 /// As plain Git: the setting of the user holds for every call to a remote.
 #[test]
 fn a_redirect_to_another_host_is_not_followed_where_the_settings_say_no() {
-    if cfg!(windows) {
-        return;
-    }
     let (workspace, _) = answering();
     let asking = Asking::new();
     let old = redirecting(format!(
@@ -267,19 +237,21 @@ fn a_redirect_to_another_host_is_not_followed_where_the_settings_say_no() {
     assert!(asking.take().is_empty());
 }
 
-/// Decoded, this address has its host in two places.
+/// Decoded, this address has its host in two places. The helper is asked about the one
+/// that is connected to, and after the password of the address was refused.
 #[test]
-fn a_helper_is_not_asked_about_an_address_that_can_be_read_in_two_ways() {
-    // WinHTTP gives the address as it is written.
-    if cfg!(windows) {
-        return;
-    }
+fn a_helper_is_asked_about_no_host_that_the_address_only_encodes() {
     let (workspace, asked) = answering();
     let asking = Asking::new();
     let host = asking.server.address;
     let url = format!("http://x:%40127.0.0.1%3a9%2f@{host}/a.git");
     for answer in workspace.every_command_with(&url, PATIENT, &[], &[], "SignInRefused") {
-        assert!(answer.contains("cannot be told for certain"), "{answer}");
+        assert!(
+            answer.contains("from the Git credential helper"),
+            "{answer}"
+        );
+        assert!(!answer.contains(SECRET), "{answer}");
     }
-    assert!(!asked.exists());
+    assert_eq!(lines(&asked, "host="), only(&host.to_string()));
+    assert_eq!(lines(&asked, "username="), only("x"));
 }

@@ -862,3 +862,19 @@ fn ssh_timeout_help_states_the_nine_second_default() {
         "{short}"
     );
 }
+
+/// The limits that `--ssh-timeout 0` does not turn off.
+#[test]
+fn ssh_timeout_help_names_the_limits_that_stay() {
+    let long = Cli::try_parse_from(["gwz", "fetch", "--help"])
+        .expect_err("long help")
+        .to_string();
+    let long = long.split_whitespace().collect::<Vec<_>>().join(" ");
+    for limit in [
+        "SSH agent always has 2 minutes",
+        "credential helper 5",
+        "connecting always ends after 60 seconds and signing in after 5 minutes",
+    ] {
+        assert!(long.contains(limit), "{limit}: {long}");
+    }
+}

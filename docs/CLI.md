@@ -158,7 +158,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz auth identity`
@@ -271,7 +272,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz add`
@@ -395,7 +397,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz add src/main.rs
@@ -532,7 +535,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz branch                         list branches
@@ -646,7 +650,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz clone`
@@ -786,7 +791,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz clone git@github.com:org/workspace.git
@@ -913,7 +919,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz diff`
@@ -1137,7 +1144,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz diff
@@ -1290,7 +1298,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz fetch
@@ -1419,7 +1428,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz hook`
@@ -1536,7 +1546,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz hook claude-code`
@@ -1665,7 +1676,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Each hook logs one line per decision: to `<root>/.gwz/claude-hooks.log` in a
 workspace, and to `~/.claude/gwz-lane-hooks.log` otherwise, or wherever --log
@@ -1813,7 +1825,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   echo '{"name":"fix-123","session_id":"abc"}' | gwz hook claude-code worktree-create
@@ -1939,7 +1952,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   echo '{"worktree_path":"/path/to/lane"}' | gwz hook claude-code worktree-remove
@@ -2117,7 +2131,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz hook claude-code setup --project
@@ -2296,7 +2311,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz init
@@ -2427,7 +2443,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz local clone A ../gwz-dev-A
@@ -2616,7 +2633,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz local clone A ../gwz-dev-A
@@ -2755,7 +2773,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Example:
   gwz local list
@@ -2917,7 +2936,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz local dispose C
@@ -3052,7 +3072,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Example:
   gwz local disband
@@ -3168,7 +3189,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz log`
@@ -3343,7 +3365,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz log
@@ -3494,7 +3517,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz materialize
@@ -3655,7 +3679,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz pull`
@@ -3772,7 +3797,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz pull --head
@@ -3906,7 +3932,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz push
@@ -4036,7 +4063,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz repo clone git@github.com:org/shared-lib.git libs/shared
@@ -4167,7 +4195,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz repo add repos/app
@@ -4296,7 +4325,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz repo clone git@github.com:org/shared-lib.git
@@ -4421,7 +4451,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz repo create repos/new-service
@@ -4540,7 +4571,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz repo detach mem_shared
@@ -4659,7 +4691,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz repo detach mem_shared
@@ -4792,7 +4825,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz repo sync
@@ -4923,7 +4957,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz snapshot before-refactor
@@ -5051,7 +5086,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz stash push
@@ -5175,7 +5211,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz stash list`
@@ -5283,7 +5320,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz stash apply`
@@ -5392,7 +5430,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz stash pop`
@@ -5501,7 +5540,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz stash drop`
@@ -5610,7 +5650,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 ```
 
 ### `gwz status`
@@ -5735,7 +5776,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz status
@@ -5879,7 +5921,8 @@ Global Options:
           Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a
           host that does not answer would hang the command forever. 0 disables the timeout, for the
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
-          Defaults to 9.
+          Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
+          minutes. Defaults to 9.
 
 Examples:
   gwz tag v1                      create v1 across members (and the committed root)

@@ -146,9 +146,7 @@ fn ctrl_c_ends_a_signer_and_nothing_is_committed_or_tagged() {
     }
 }
 
-/// Nothing can stop libgit2 while it waits, so there is no report. With a helper
-/// `gwz` can stop itself, and there is one. The finished member stays, and one
-/// command does the rest.
+/// The finished member stays, and one command does the rest.
 #[test]
 fn ctrl_c_in_a_materialize_or_a_clone_keeps_the_finished_member() {
     for (clone, helper) in [(false, false), (false, true), (true, false), (true, true)] {
@@ -177,29 +175,25 @@ fn ctrl_c_in_a_materialize_or_a_clone_keeps_the_finished_member() {
             let _connection = wait_for_request(&server);
             running.stopped("materialize_silent")
         };
-        assert_eq!(answer.is_some(), helper, "{answer:?}");
-        if let Some(answer) = answer {
+        if helper {
             workspace.assert_gone("../home");
-            assert_eq!(answer["members"][0]["status"], "Ok", "{answer}");
-            let error = &answer["members"][1]["error"];
-            assert_eq!(error["code"], "Cancelled", "{answer}");
         }
+        assert_eq!(answer["members"][0]["status"], "Ok", "{answer}");
+        let error = &answer["members"][1]["error"];
+        assert_eq!(error["code"], "Cancelled", "{answer}");
         let place = workspace.path(place);
         let read = |file: &str| fs::read_to_string(place.join(file)).unwrap();
         assert_eq!(read("repos/a/file"), "1\n");
         assert_eq!(read("gwz.conf/gwz.lock.yml"), lock);
 
         workspace.server_answers();
-        if !helper {
-            fs::remove_dir_all(place.join("repos/b")).unwrap();
-        }
         output(workspace.gwz("").current_dir(&place).arg("materialize"));
         assert_eq!(read("repos/b/file"), "1\n");
     }
 }
 
 #[test]
-fn ctrl_c_while_libgit2_waits_in_a_fetch_a_push_or_a_tag_ends_gwz_at_once() {
+fn ctrl_c_while_a_fetch_a_push_or_a_tag_waits_for_a_server_ends_gwz_at_once() {
     for command in [
         &["fetch"][..],
         &["push"],
@@ -210,11 +204,13 @@ fn ctrl_c_while_libgit2_waits_in_a_fetch_a_push_or_a_tag_ends_gwz_at_once() {
             workspace.git(member, &["commit", "-qm", "second"]);
         }
         let (before, lock) = (workspace.heads(), workspace.lock());
-        let server = workspace.silent_server(&["b"]);
+        // Both, for a Ctrl-C while libgit2 works with a folder ends `gwz` without an answer.
+        let server = workspace.silent_server(&["a", "b"]);
         let members = ["--target", "repos/a", "--target", "repos/b"];
         let running = Running::start(&workspace, &[&members, command].concat());
         let _connection = wait_for_request(&server);
-        assert_eq!(running.stopped(command[0]), None);
+        let answer = running.stopped(command[0]);
+        assert_eq!(answer["errors"][0]["code"], "Cancelled", "{answer}");
         assert_eq!((workspace.heads(), workspace.lock()), (before, lock));
         workspace.server_answers();
         // It takes the lock of the workspace, so that is free.
@@ -586,16 +582,15 @@ impl Running {
         Self { session, answer }
     }
 
-    /// Presses Ctrl-C and gives back the answer, if there is one, once `gwz` has
-    /// ended of it.
-    fn stopped(mut self, what: &str) -> Option<Value> {
+    /// Presses Ctrl-C and gives back the answer once `gwz` has ended of it.
+    fn stopped(mut self, what: &str) -> Value {
         self.session.press_ctrl_c();
         let pressed = Instant::now();
         let end = self.session.end();
         assert_eq!(end, End::Interrupted, "{}", self.session.screen());
         println!("{what}: ended after {:?}", pressed.elapsed());
         let answer = fs::read_to_string(&self.answer).unwrap();
-        (!answer.is_empty()).then(|| serde_json::from_str(&answer).expect("one whole answer"))
+        serde_json::from_str(&answer).expect("one whole answer")
     }
 }
 
