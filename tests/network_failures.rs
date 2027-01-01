@@ -374,12 +374,15 @@ fn a_proxy_only_for_some_folders_is_used_for_a_clone_into_them() {
         fs::write(home.join("other"), "[core]\nautocrlf = false\n").unwrap();
         let more = "[includeIf \"gitdir:FOLDER/\"]\npath = inside\n";
         fs::write(home.join("more/inside"), proxy).unwrap();
-        let folder = workspace.root.to_str().unwrap().replace('\\', "/");
-        let more = more.replace("FOLDER", &folder);
+        // libgit2 compares only the resolved path, and Git also the one it was called with.
+        let folder = fs::canonicalize(&workspace.root).unwrap();
+        let folder = folder.to_str().unwrap().replace('\\', "/");
+        let folder = folder.trim_start_matches("//?/");
+        let more = more.replace("FOLDER", folder);
         fs::write(home.join("more/config"), more).unwrap();
         let config = home.join(".gitconfig");
         let before = fs::read_to_string(&config).unwrap();
-        fs::write(&config, before + &text.replace("FOLDER", &folder)).unwrap();
+        fs::write(&config, before + &text.replace("FOLDER", folder)).unwrap();
         let asked = Arc::new(AtomicBool::new(false));
         let noted = Arc::clone(&asked);
         let server = Server::new(move |stream| {
