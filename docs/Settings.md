@@ -70,7 +70,10 @@ what the command needs:
   other repositories too, on hosts that you or the workspace have named before. One that publishes
   the workspace can also list the branches of the members that it names;
 - the key, the proxy and whether redirects are followed come from your own configuration,
-  whatever the core asks for.
+  whatever the core asks for. If the two do not find the same for a repository that is new, the
+  command fails. For one that is here, its own settings count;
+- a new repository's `http` or `https` address may have a `?` or `#` only if the command or the
+  workspace has named exactly that address.
 
 With `core.cloneHosts = any`, a command that clones can reach any host that the workspace names,
 also one that has just arrived with the clone. With `sameHost`, such a command fails and names the

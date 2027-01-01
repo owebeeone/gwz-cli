@@ -354,25 +354,49 @@ fn a_key_that_cannot_be_used_has_the_same_code_in_both_processes() {
 /// Of a new repository, only the core knows the folder when remotes are reached.
 #[test]
 fn a_proxy_only_for_some_folders_is_used_for_a_clone_into_them() {
-    let workspace = Workspace::new();
-    let home = workspace.temp.path().join("home");
-    fs::write(home.join("inside"), "[http]\nproxy = http://127.0.0.1:1\n").unwrap();
-    let folder = workspace.root.to_str().unwrap().replace('\\', "/");
-    let condition = format!("includeIf.gitdir:{folder}/.path");
-    workspace.git(
-        &workspace.root,
-        &["config", "--global", &condition, "inside"],
-    );
-    let server = Server::new(asking);
-    for process in ["inside", "child"] {
-        workspace.settle("core.process", process);
-        let clone = ["repo", "clone", &server.url("http"), "repos/new"];
-        let output = workspace.gwz().args(clone).output().unwrap();
-        let told = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            told.contains("no connection to the proxy"),
-            "{process}: {told}"
-        );
+    for (place, text) in [
+        ("a path", "[includeIf \"gitdir:FOLDER/\"]\npath = inside\n"),
+        (
+            "two paths",
+            "[includeIf \"gitdir:FOLDER/\"]\npath = inside\npath = other\n",
+        ),
+        (
+            "from home",
+            "[includeIf \"gitdir:FOLDER/\"]\npath = ~/inside\n",
+        ),
+        ("in another file", "[include]\npath = more/config\n"),
+    ] {
+        let workspace = Workspace::new();
+        let home = workspace.temp.path().join("home");
+        fs::create_dir(home.join("more")).unwrap();
+        let proxy = "[http]\nproxy = http://127.0.0.1:1\n";
+        fs::write(home.join("inside"), proxy).unwrap();
+        fs::write(home.join("other"), "[core]\nautocrlf = false\n").unwrap();
+        let more = "[includeIf \"gitdir:FOLDER/\"]\npath = inside\n";
+        fs::write(home.join("more/inside"), proxy).unwrap();
+        let folder = workspace.root.to_str().unwrap().replace('\\', "/");
+        let more = more.replace("FOLDER", &folder);
+        fs::write(home.join("more/config"), more).unwrap();
+        let config = home.join(".gitconfig");
+        let before = fs::read_to_string(&config).unwrap();
+        fs::write(&config, before + &text.replace("FOLDER", &folder)).unwrap();
+        let asked = Arc::new(AtomicBool::new(false));
+        let noted = Arc::clone(&asked);
+        let server = Server::new(move |stream| {
+            noted.store(true, Ordering::SeqCst);
+            asking(stream);
+        });
+        for process in ["inside", "child"] {
+            workspace.settle("core.process", process);
+            let clone = ["repo", "clone", &server.url("http"), "repos/new"];
+            let output = workspace.gwz().args(clone).output().unwrap();
+            let told = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                told.contains("no connection to the proxy"),
+                "{place}, {process}: {told}"
+            );
+            assert!(!asked.load(Ordering::SeqCst), "{place}, {process}");
+        }
     }
 }
 
