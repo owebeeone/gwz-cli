@@ -38,7 +38,6 @@ rust_library(
         "//gwz-crates/crates/gwz-http:gwz_http",
         "//gwz-crates/crates/gwz-process:gwz_process",
         "//gwz-crates/crates/gwz-ssh:gwz_ssh",
-        "//gwz-crates/crates/gwz-wire:gwz_wire",
         "@crates//:clap",
         "@crates//:console",
         "@crates//:ctrlc",

@@ -54,7 +54,8 @@ connections, and asks another part for what it needs from remotes.
 
 - `core.process = inside`: both run in one process. This starts faster.
 - `core.process = child`: in a command that reaches remotes, the core runs in a process of its own,
-  a child of the `gwz` that you started. `--core-process child` does it for one command.
+  a child of the `gwz` that you started. `--core-process child` does it for one command. With
+  `gwz-py` the child is the same Python, with nothing but GWZ loaded.
 
 The `gwz` that you started reads the workspace before the core does, and then gives the core only
 what the command needs:
