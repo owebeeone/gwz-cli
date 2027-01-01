@@ -219,6 +219,31 @@ fn a_clone_in_two_processes_contacts_no_host_that_nobody_named_before() {
     }
 }
 
+/// Of a new repository, only the core knows the folder when remotes are reached.
+#[test]
+fn a_proxy_only_for_some_folders_is_used_for_a_clone_into_them() {
+    let workspace = Workspace::new();
+    let home = workspace.temp.path().join("home");
+    fs::write(home.join("inside"), "[http]\nproxy = http://127.0.0.1:1\n").unwrap();
+    let folder = workspace.root.to_str().unwrap().replace('\\', "/");
+    let condition = format!("includeIf.gitdir:{folder}/.path");
+    workspace.git(
+        &workspace.root,
+        &["config", "--global", &condition, "inside"],
+    );
+    let server = Server::new(asking);
+    for process in ["inside", "child"] {
+        workspace.settle("core.process", process);
+        let clone = ["repo", "clone", &server.url("http"), "repos/new"];
+        let output = workspace.gwz().args(clone).output().unwrap();
+        let told = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            told.contains("no connection to the proxy"),
+            "{process}: {told}"
+        );
+    }
+}
+
 /// Some servers take a token as the user name, and such an address needs no helper.
 #[test]
 fn a_private_member_with_a_token_in_its_address_is_not_left_out_of_a_clone() {
