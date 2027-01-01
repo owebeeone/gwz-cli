@@ -20,8 +20,8 @@ Not released yet.
   `gwz` starts it then. Without Git the command fails, the error names the reason, and nothing has changed in any repository.
   The same holds if `git` is there and does not work, as on a Mac without the developer tools.
 - **If another command has locked a repository**, `gwz` says so before it commits in the first one.
-- **Faster.** A commit in 20 repositories took 96 ms instead of 458 on a Mac, a tag 47 ms instead of 258.
-  `gwz log -- PATH` no longer gets slower with every commit it shows: a thousand commits took 0.07 s, not 16 s.
+- **Faster.** A commit in 20 repositories took 107 ms instead of 469 on a Mac, a tag 49 ms instead of 251.
+  `gwz log -- PATH` no longer gets slower with every commit it shows: a thousand commits took 0.08 s, not 17 s.
 - **To have Git make every commit and tag**, as until 1.4, set `git.commits = program`. See [Settings](Settings.md).
 - **Git cleans up after its own commits, and `gwz` does not.** If a repository gets its commits only from `gwz`, run
   `git gc` in it once in a while.

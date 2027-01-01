@@ -265,18 +265,26 @@ fn a_repository_that_is_locked_is_named_before_the_first_commit() {
     let place = Place::new();
     place.zoo_needs_git();
     let zoo = Repository::open(place.at("ws/zoo")).unwrap();
-    zoo.config().unwrap().remove("hook.mine.event").unwrap();
     let lock = place.at("ws/zoo/.git/index.lock");
     fs::write(&lock, "").unwrap();
     let before = place.app().head().unwrap().target();
-    let output = place.gwz(&["commit", "-m", "one"]);
-    let said = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        said.contains("index.lock' exists: another command"),
-        "{said}"
-    );
-    assert!(!said.contains("program git"), "{said}");
-    assert_eq!(place.app().head().unwrap().target(), before);
+    let fails = |arguments: &[&str]| {
+        let output = place.gwz(arguments);
+        let said = String::from_utf8_lossy(&output.stderr);
+        let expected = "index.lock' exists: another command";
+        assert!(said.contains(expected), "{arguments:?}: {said}");
+        assert!(!said.contains("program git"), "{arguments:?}: {said}");
+        assert_eq!(place.app().head().unwrap().target(), before);
+    };
+    // Whoever would make the commit: Git, for the hook.
+    fails(&["commit", "-m", "one"]);
+    zoo.config().unwrap().remove("hook.mine.event").unwrap();
+    fails(&["commit", "-m", "one"]);
+    let zoo_alone = ["--target", "zoo", "commit", "-m", "one"];
+    fails(&[&zoo_alone[..], &["-a"]].concat());
+    place.settings("[git]\n\tcommits = program\n");
+    fails(&zoo_alone);
+    place.settings("");
     fs::remove_file(&lock).unwrap();
     place.works(&["commit", "-m", "one"]);
 }

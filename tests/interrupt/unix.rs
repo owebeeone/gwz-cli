@@ -139,7 +139,6 @@ impl Drop for Session {
     }
 }
 
-/// As the terminal gives Ctrl-C to the shell and to all that it runs.
 /// Whatever ends `gwz` while it makes a commit itself: afterwards Git can work there.
 #[test]
 fn no_signal_during_a_commit_leaves_a_lock() {
@@ -186,6 +185,7 @@ fn no_signal_during_a_commit_leaves_a_lock() {
     assert!(during > 0);
 }
 
+/// As the terminal gives Ctrl-C to the shell and to all that it runs.
 #[test]
 fn one_ctrl_c_ends_a_shell_script_that_runs_gwz_in_a_loop() {
     let workspace = Workspace::new("loop");

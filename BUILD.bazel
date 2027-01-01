@@ -45,6 +45,7 @@ rust_library(
     ] + select({
         "@platforms//os:windows": [],
         "//conditions:default": [
+            "@crates//:libc",
             "@crates//:rustix",
             "@crates//:signal-hook",
         ],

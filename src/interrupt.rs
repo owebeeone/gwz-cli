@@ -18,7 +18,8 @@
 //! in the background of a script, goes on ignoring it.
 //!
 //! What else ends `gwz` by a signal (a closed terminal, `kill`) does so at once, but not in
-//! the middle of a commit or a tag that it makes itself: that would leave lock files, and
+//! the middle of a commit or a tag that it makes itself, or while it writes an index: that
+//! would leave lock files, and
 //! Git then refuses to work in the repository. So that is finished first, also at a second
 //! Ctrl-C.
 
@@ -263,10 +264,11 @@ mod platform {
                 if is_ignored(signal) {
                     continue;
                 }
-                let ends = Arc::clone(&self.ends);
-                if flag::register_conditional_default(signal, ends).is_ok() {
-                    let number = usize::try_from(signal).unwrap_or_default();
-                    let _ = flag::register_usize(signal, Arc::clone(&self.came), number);
+                // First it is noted and then `ends` is read, and `PutOff` does the two in
+                // the other order. So one of them always sees it.
+                let number = usize::try_from(signal).unwrap_or_default();
+                if flag::register_usize(signal, Arc::clone(&self.came), number).is_ok() {
+                    let _ = flag::register_conditional_default(signal, Arc::clone(&self.ends));
                 }
             }
         }
@@ -412,9 +414,14 @@ mod tests {
         use std::io::BufRead as _;
         const VARIABLE: &str = "GWZ_TEST_WORKS_DURING_SIGNALS";
         if let Some(ignored) = std::env::var_os(VARIABLE) {
-            if ignored == "ignored" {
+            // A background job of a script ignores the last two, and so would this.
+            for signal in [SIGHUP, SIGTERM, SIGINT, SIGQUIT] {
+                let action = match ignored == "ignored" && signal == SIGHUP {
+                    true => libc::SIG_IGN,
+                    false => libc::SIG_DFL,
+                };
                 // SAFETY: a plain system call.
-                unsafe { libc::signal(SIGHUP, libc::SIG_IGN) };
+                unsafe { libc::signal(signal, action) };
             }
             let interrupt = Interrupt::listen();
             interrupt.finishing.run(&mut || {
@@ -463,6 +470,14 @@ mod tests {
                     }
                     "after it" => {
                         after.into_iter().for_each(send);
+                        // One that came before ends it without more, if it is not lost.
+                        let long = Instant::now() + Duration::from_secs(10);
+                        while !during.is_empty() && ends.is_some() && Instant::now() < long {
+                            if program.try_wait().unwrap().is_some() {
+                                break;
+                            }
+                            std::thread::sleep(Duration::from_millis(1));
+                        }
                         let _ = keys.write_all(b"\n");
                     }
                     _ => {}
