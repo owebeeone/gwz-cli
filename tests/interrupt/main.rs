@@ -204,7 +204,8 @@ fn ctrl_c_while_a_fetch_a_push_or_a_tag_waits_for_a_server_ends_gwz_at_once() {
             workspace.git(member, &["commit", "-qm", "second"]);
         }
         let (before, lock) = (workspace.heads(), workspace.lock());
-        let server = workspace.silent_server(&["b"]);
+        // Both, for a Ctrl-C while libgit2 works with a folder ends `gwz` without an answer.
+        let server = workspace.silent_server(&["a", "b"]);
         let members = ["--target", "repos/a", "--target", "repos/b"];
         let running = Running::start(&workspace, &[&members, command].concat());
         let _connection = wait_for_request(&server);
