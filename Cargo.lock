@@ -333,9 +333,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.16.0"
+version = "1.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
+checksum = "355a626255fbe048b67062f9259b69c73477cf818a1e6a2d106bc5a02759bf6d"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -836,9 +836,9 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.18"
+version = "0.1.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+checksum = "0d1b9ec354a411fa7d951de8ee54c378126d56a67bb89840242de8472ee9322c"
 
 [[package]]
 name = "flate2"
@@ -1036,7 +1036,7 @@ dependencies = [
 
 [[package]]
 name = "gwz"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "cfg-if",
  "clap",
@@ -1060,18 +1060,18 @@ dependencies = [
 
 [[package]]
 name = "gwz-connect"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d6e6d0e8c5b64020bf8c0a35f7163eff329ebf024eb56650b48684230f8a19a"
+checksum = "4a96a59a99f7ac46bde981845af8883caf267889327e985133177e537ea10cf3"
 dependencies = [
  "gwz-git-url",
 ]
 
 [[package]]
 name = "gwz-connect-testkit"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b91fee3a4fe0120946e29e2bd4accb991d47fc2a0ffcf3cd0b944485e2d94728"
+checksum = "56ac37618dd264c617d1f7e0bcd3ed3bb0c88755d523a3b63ebe320712997894"
 dependencies = [
  "gwz-connect",
  "gwz-git-url",
@@ -1079,15 +1079,15 @@ dependencies = [
 
 [[package]]
 name = "gwz-copy-contract"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c390eb826d019638564f7702c90a102e68a276e1717023291cefa6e733451d54"
+checksum = "b12cd7f1011a5cd8c96ef22957e4d81a0ec526c870e2c6fa62b3b425627385ce"
 
 [[package]]
 name = "gwz-core"
-version = "1.3.0"
+version = "1.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a48b1d837b3ae4d6c0201d1de7a928a24aea1c6230d6bbac50dfe005654d165"
+checksum = "1f7a33ae5378a2e13b6b73913dfe4fa925753721155eb5ce643a5e4958d277db"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
@@ -1130,9 +1130,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-credentials"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8d0f6e197d29cc9aa74263c8ed9e6e53b8d95600d05e275ae90d2aa57f9413f"
+checksum = "dc323ff6e7e9d072f5a16dfe2a522833f4d90ccde50dadc596d41ece56d6cea5"
 dependencies = [
  "aws-lc-rs",
  "base64ct",
@@ -1147,15 +1147,15 @@ dependencies = [
 
 [[package]]
 name = "gwz-family-model"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b59fdf6a46c8af6d9ef06eab0054db39e3b5af5be15bce1c458bf00bd384e392"
+checksum = "f22cb8d455bae92d4352c3ce63bdda34a78c00640ccc56d83e079eeab6932aa2"
 
 [[package]]
 name = "gwz-family-store"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "150083db8b4a5e48377453087f9866f88c60785d368040fc843618675de7af47"
+checksum = "6128612d63b788507c7cf063e812c4453f403a141d8e3f083a19fc50c159794f"
 dependencies = [
  "gwz-family-model",
  "gwz-family-store-contract",
@@ -1165,18 +1165,18 @@ dependencies = [
 
 [[package]]
 name = "gwz-family-store-contract"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "66ccc35556158f27a0e920ca1a6ec899e5949675516183f5337ea7d1c88def91"
+checksum = "514b36b32d130cfde7bf7a6b5b4622d042e0c98acc1dfe4337e10859c562569e"
 dependencies = [
  "gwz-family-model",
 ]
 
 [[package]]
 name = "gwz-git-url"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1491a4b90c53d5f3e4114ca4d9e9591fd6c58317dfca3f977d4093c514fb9983"
+checksum = "a30119f2f18bc09c3a92b8c0451c82251169d48a137550dca0594cf4f49286f9"
 
 [[package]]
 name = "gwz-git2"
@@ -1192,18 +1192,18 @@ dependencies = [
 
 [[package]]
 name = "gwz-history-check"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0c3e4972ee85e2d7ee12618b33a22a666c744b07e710e4f6ae4634f9dcbf7e3"
+checksum = "c4387f8756dafd18c6e67a97481482fddeea31cf0cfb284639048f28bbb0bb3c"
 dependencies = [
  "gwz-repo-contract",
 ]
 
 [[package]]
 name = "gwz-http"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08ecb2aa84adffb024bac3bf7b945fbc30c503d3201be17405b0d1d012f13f26"
+checksum = "babf8cc03446d5cf517b49fef7e5f79c789101ac72854215ef40dd945d0b9bd8"
 dependencies = [
  "aws-lc-rs",
  "bytes",
@@ -1238,9 +1238,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-local-disposal"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3ceda726b4ce229aae9ee94f864c3cb06a0a41ebc3f3dfbef741de154c6535a"
+checksum = "0c45f7b9dc13305d4486d1fa9f4b0087211d8c3800870f20d2c5886d9f36416b"
 dependencies = [
  "gwz-family-model",
  "gwz-family-store-contract",
@@ -1250,9 +1250,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-local-import"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16a5044f38e18cd46e01e621790361099f832e75e292263a03355f429781b660"
+checksum = "cb3c98451d119388641f858671342bd0397953ba33824cb64f07c08ce8f7228b"
 dependencies = [
  "gwz-family-model",
  "gwz-repo-contract",
@@ -1260,18 +1260,18 @@ dependencies = [
 
 [[package]]
 name = "gwz-pool"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a5a5d5061fb428c9386fff766216708594f485ef0bb66b521dad0c18ef2040a"
+checksum = "41b89c825b6b515d13254011088a46df7eeb3c81ce0c337f0721fa1d68097dd4"
 dependencies = [
  "gwz-connect",
 ]
 
 [[package]]
 name = "gwz-process"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c607ed4f6acc780013ac7d474867ace7b03c9d5d88990c890a136af799b7a6e8"
+checksum = "cbb7c3f16eb976affef9cea803a9d6aae39fbedfecc0d39cc2ce9a0a0f7059d7"
 dependencies = [
  "cfg-if",
  "gwz-connect",
@@ -1282,9 +1282,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-proxy"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e61dd4364736b7f02da07aca3f04c1afffb24bb3ff87aa92f9595d5e42b0d68d"
+checksum = "e86e922a23d6a611f887e1af16105f680f020e21b933978faa35ccdb6bae4608"
 dependencies = [
  "cfg-if",
  "gwz-connect",
@@ -1294,9 +1294,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-refcopy"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14ccb2394ae323db4d53e9fa418d9910338ee6559e73c99a6f5839438d108c50"
+checksum = "284005ab4c0b394ed55fcf68fa06cee10eb1d317a2261ee5f5ad607e673a8e6c"
 dependencies = [
  "gwz-copy-contract",
  "libc",
@@ -1306,15 +1306,15 @@ dependencies = [
 
 [[package]]
 name = "gwz-repo-contract"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2eb4055144d846a4e7bdd346866d232d9c4f66001a6a78d6e5f0e9501eca5899"
+checksum = "4c47dd3a8e672ca55b76728b06820d3636cd0f08401403e9a1deadb923e3a28a"
 
 [[package]]
 name = "gwz-repo-factory"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2cc33b5213e696f57bbf3c846c9f1a4824ef7dbfd92e2e380cafde603732b358"
+checksum = "88e76f8d81b5dcbcf86c705b33e174e378aa5cfa85de3f8a769aa37a66a5c9a2"
 dependencies = [
  "gwz-git-url",
  "gwz-repo-contract",
@@ -1322,9 +1322,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-repo-inspect"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f52e3eea2a85a873a2f0128bf1b2f13ad603a8e544623aff60f4920d809738a"
+checksum = "db94684bde1aac11cc031b7cb6d57ece681c76ce2cf660de7bdddee608c12478"
 dependencies = [
  "gwz-git-url",
  "gwz-git2",
@@ -1333,9 +1333,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-ssh"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "016bba0525803d89a839f2b834811f897539c22721378f12818838018ff761bf"
+checksum = "a27ce06e07f981352187798e19e23ec3bcc43d24d7f703a972adf91c9ecaf5cb"
 dependencies = [
  "aws-lc-rs",
  "base64ct",
@@ -1351,9 +1351,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-winauth"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1096237272c44e5133952bf5bcf73398b38549da4ba7eddae075abaaa8d367f"
+checksum = "30b20569961485e0c3d71e65041c486e940a07194f41989c4e6b7aa40a4f80ab"
 dependencies = [
  "cfg-if",
  "windows-sys 0.61.2",
@@ -1361,9 +1361,9 @@ dependencies = [
 
 [[package]]
 name = "gwz-wire"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "674baafb52dda6d3e28094dd09bd88bbaddf13dca3c1d32dfab3f239d9c97c26"
+checksum = "af4d3680862b89ba93dea6dd3a4f5ddcc33cacf1ff5abdbffd06364afb4eb914"
 dependencies = [
  "cfg-if",
  "gwz-connect",
@@ -1372,18 +1372,18 @@ dependencies = [
 
 [[package]]
 name = "gwz-work-detector"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7ed32435bd7b36253e35b7b0340b25c8f3c1dbbb75c86fdf3086cb853a9c98b"
+checksum = "1e25cae7a24be096a08c9c40a8dcc9b61582b588bd7e098f257d322912d1345a"
 dependencies = [
  "gwz-repo-contract",
 ]
 
 [[package]]
 name = "gwz-workspace-install"
-version = "0.0.16"
+version = "0.0.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1620330a11613ee30281c24f9e805ecfafed557a1c73352c491a152055e7ca8"
+checksum = "2a09c7d0a2263c5c55000f8e1eb527c1cf1bb8a28569636f3a86a99b21655d51"
 dependencies = [
  "gwz-copy-contract",
  "gwz-family-model",
