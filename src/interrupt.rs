@@ -7,6 +7,7 @@
 //! | libgit2, at work with a remote that is a folder on this machine | ends `gwz` at once: nothing else can stop libgit2 at any moment |
 //! | another part of `fetch`, `pull`, `clone`, `push`, `tag`, `materialize`, `repo clone`, `init` with sources | ends a credential helper or a connection; no other repository is started; `gwz` records and reports what it has done, then ends |
 //! | a pager, a `gwz forall` command | is the program's to act on; `gwz` waits for it, then ends |
+//! | the writing of an index, a working tree or a branch, as in `merge` or `stash` | ends `gwz` when it is done in the repositories where it has begun |
 //! | anything else | ends `gwz` at once, and any quiet program with it |
 //!
 //! The manifest, the lock and their marker are never written while libgit2 works
@@ -18,16 +19,15 @@
 //! in the background of a script, goes on ignoring it.
 //!
 //! What else ends `gwz` by a signal (a closed terminal, `kill`) does so at once, but not in
-//! the middle of a commit or a tag that it makes itself, or while it writes an index: that
-//! would leave lock files, and
-//! Git then refuses to work in the repository. So that is finished first, also at a second
-//! Ctrl-C.
+//! the middle of a commit or a tag that it makes itself, or while it writes an index, a working
+//! tree or a branch: that would leave lock files, and Git then refuses to work in the
+//! repository. So that is finished first, also at a second Ctrl-C.
 
 use std::io::{IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitStatus;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use gwz_connect::{CallContext, Cancel, CancelGuard, Connector, Several};
@@ -54,23 +54,67 @@ pub(crate) struct Interrupt {
     finishing: Finishing,
 }
 
-/// Lets nothing end `gwz` in the middle of a piece of work.
+/// Lets nothing end `gwz` in the middle of a piece of work. Threads may work at once. A piece
+/// is not to begin another.
 #[derive(Clone, Default)]
 struct Finishing {
-    at_work: Arc<Mutex<()>>,
+    pieces: Arc<(Mutex<Pieces>, Condvar)>,
     signals: platform::OtherSignals,
+}
+
+#[derive(Default)]
+struct Pieces {
+    at_work: usize,
+    /// Somebody waits to end the process. No other piece begins.
+    ending: bool,
 }
 
 impl Finishing {
     fn run(&self, work: &mut dyn FnMut()) {
-        let _at_work = self.finished();
-        let _put_off = self.signals.put_off();
+        let _piece = Piece::begin(self);
         work();
     }
 
-    /// Waits for the work. While the answer lives, no other begins.
-    fn finished(&self) -> MutexGuard<'_, ()> {
-        self.at_work.lock().unwrap_or_else(PoisonError::into_inner)
+    /// Waits for what is at work. While the answer lives, nothing begins. For the end of the
+    /// process only.
+    fn finished(&self) -> MutexGuard<'_, Pieces> {
+        let (pieces, changed) = &*self.pieces;
+        let mut pieces = pieces.lock().unwrap_or_else(PoisonError::into_inner);
+        pieces.ending = true;
+        while pieces.at_work > 0 {
+            pieces = changed.wait(pieces).unwrap_or_else(PoisonError::into_inner);
+        }
+        pieces
+    }
+}
+
+struct Piece<'a>(&'a Finishing);
+
+impl<'a> Piece<'a> {
+    fn begin(of: &'a Finishing) -> Self {
+        let (pieces, changed) = &*of.pieces;
+        let mut pieces = pieces.lock().unwrap_or_else(PoisonError::into_inner);
+        // The last piece at work sees to a signal that came, so no other may join it.
+        while pieces.ending || (pieces.at_work > 0 && of.signals.came()) {
+            pieces = changed.wait(pieces).unwrap_or_else(PoisonError::into_inner);
+        }
+        if pieces.at_work == 0 {
+            of.signals.put_off();
+        }
+        pieces.at_work += 1;
+        Self(of)
+    }
+}
+
+impl Drop for Piece<'_> {
+    fn drop(&mut self) {
+        let (pieces, changed) = &*self.0.pieces;
+        let mut pieces = pieces.lock().unwrap_or_else(PoisonError::into_inner);
+        pieces.at_work -= 1;
+        if pieces.at_work == 0 {
+            self.0.signals.let_in();
+        }
+        changed.notify_all();
     }
 }
 
@@ -264,7 +308,7 @@ mod platform {
                 if is_ignored(signal) {
                     continue;
                 }
-                // First it is noted and then `ends` is read, and `PutOff` does the two in
+                // First it is noted and then `ends` is read, and `let_in` does the two in
                 // the other order. So one of them always sees it.
                 let number = usize::try_from(signal).unwrap_or_default();
                 if flag::register_usize(signal, Arc::clone(&self.came), number).is_ok() {
@@ -273,22 +317,21 @@ mod platform {
             }
         }
 
-        /// Until the answer is dropped, which ends the process if one of them came.
-        pub(super) fn put_off(&self) -> PutOff<'_> {
+        /// Until `let_in`.
+        pub(super) fn put_off(&self) {
             self.ends.store(false, Ordering::SeqCst);
-            PutOff(self)
         }
-    }
 
-    pub(super) struct PutOff<'a>(&'a OtherSignals);
-
-    impl Drop for PutOff<'_> {
-        fn drop(&mut self) {
-            self.0.ends.store(true, Ordering::SeqCst);
-            let came = self.0.came.load(Ordering::SeqCst);
-            if let Ok(signal @ 1..) = i32::try_from(came) {
+        /// Ends the process if one of them came.
+        pub(super) fn let_in(&self) {
+            self.ends.store(true, Ordering::SeqCst);
+            if let Ok(signal @ 1..) = i32::try_from(self.came.load(Ordering::SeqCst)) {
                 let _ = emulate_default_handler(signal);
             }
+        }
+
+        pub(super) fn came(&self) -> bool {
+            self.came.load(Ordering::SeqCst) != 0
         }
     }
 
@@ -351,9 +394,12 @@ mod platform {
     impl OtherSignals {
         pub(super) fn listen(&self) {}
 
-        /// The answer is for the other systems.
-        pub(super) fn put_off(&self) -> Self {
-            self.clone()
+        pub(super) fn put_off(&self) {}
+
+        pub(super) fn let_in(&self) {}
+
+        pub(super) fn came(&self) -> bool {
+            false
         }
     }
 
@@ -405,6 +451,59 @@ mod tests {
             .status()
             .unwrap();
         assert_eq!(status.signal(), Some(signal_hook::consts::SIGINT));
+    }
+
+    /// Members are worked on at once. None waits for another, and the process ends after the
+    /// last that had begun.
+    #[test]
+    fn several_pieces_of_work_go_on_at_once_and_all_are_finished() {
+        let finishing = Finishing::default();
+        let both = std::sync::Barrier::new(2);
+        let done = std::sync::atomic::AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for _ in 0..2 {
+                scope.spawn(|| {
+                    finishing.run(&mut || {
+                        // Neither gets on unless the other is at work too.
+                        both.wait();
+                        both.wait();
+                        done.fetch_add(1, Ordering::SeqCst);
+                    });
+                });
+            }
+        });
+        assert_eq!(finishing.finished().at_work, 0);
+        assert_eq!(done.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn nothing_begins_once_the_process_ends_and_what_had_begun_is_waited_for() {
+        let finishing = Finishing::default();
+        let (began, at_work) = std::sync::mpsc::channel();
+        let (go, wait) = std::sync::mpsc::channel::<()>();
+        let (of_work, of_late) = (finishing.clone(), finishing.clone());
+        let work = std::thread::spawn(move || {
+            of_work.run(&mut || {
+                began.send(()).unwrap();
+                wait.recv().unwrap();
+            });
+        });
+        at_work.recv().unwrap();
+        let ends = finishing.clone();
+        let end = std::thread::spawn(move || {
+            // As at the end of the process, it is never let go.
+            std::mem::forget(ends.finished());
+        });
+        while !finishing.pieces.0.lock().unwrap().ending {
+            std::thread::yield_now();
+        }
+        assert!(!end.is_finished());
+        let late = std::thread::spawn(move || of_late.run(&mut || panic!("it began")));
+        go.send(()).unwrap();
+        work.join().unwrap();
+        end.join().unwrap();
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(!late.is_finished());
     }
 
     /// The test runs itself again as the program that works, and sends it the signals.
