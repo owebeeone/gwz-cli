@@ -85,11 +85,12 @@ impl Interrupt {
 
     /// Has every backend made from now on reach remotes through `connector`, or else over
     /// HTTPS, HTTP and SSH, where a server may be silent for `silence`. Without a home
-    /// folder an address over SSH is refused.
+    /// folder an address over SSH is refused. `soon` tells that the command is about to.
     pub(crate) fn reach_remotes(
         &mut self,
         connector: Option<Arc<dyn Connector>>,
         silence: Option<Duration>,
+        soon: bool,
     ) {
         let ssh = gwz_ssh::Settings::from_environment(silence);
         self.home = ssh.as_ref().map(|settings| settings.home.clone());
@@ -98,6 +99,9 @@ impl Interrupt {
             let version = env!("CARGO_PKG_VERSION");
             let http = gwz_http::Settings::from_environment(silence, version);
             let http = Http::new(http).warning(warn);
+            if soon {
+                http.get_ready();
+            }
             let http = http.ruled_by(move || sign_in_rules(home.as_deref()));
             let mut own: Vec<Arc<dyn Connector>> = vec![Arc::new(http)];
             own.extend(ssh.map(|ssh| Arc::new(Ssh::new(ssh)) as Arc<dyn Connector>));

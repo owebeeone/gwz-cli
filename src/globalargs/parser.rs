@@ -373,6 +373,16 @@ pub(crate) enum CommandArgs {
     Tag(TagArgs),
 }
 
+impl CommandArgs {
+    /// Whether it is for reaching remotes, so that a connection can be got ready for.
+    pub(crate) fn is_about_remotes(&self) -> bool {
+        matches!(
+            self,
+            Self::Clone(_) | Self::Fetch | Self::Pull(_) | Self::Push(_)
+        )
+    }
+}
+
 #[derive(Clone, Debug, Subcommand)]
 pub(crate) enum AuthCommandArgs {
     #[command(about = "Read or change a remote's local key path for selected repositories")]

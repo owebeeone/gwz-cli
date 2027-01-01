@@ -184,7 +184,8 @@ pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
             seconds.saturating_mul(1000).clamp(0, i32::MAX as i64) as i32
         });
     gwz_core::git::set_server_timeout_ms(ssh_timeout_ms);
-    interrupt.reach_remotes(connector, gwz_core::git::server_silence());
+    let soon = cli.command.is_about_remotes();
+    interrupt.reach_remotes(connector, gwz_core::git::server_silence(), soon);
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => {
