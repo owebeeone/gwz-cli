@@ -83,6 +83,8 @@ what gwz reads about sign-in, certificates and proxies.
 - Building needs no OpenSSL any more. GWZ's libgit2 is built without its network clients.
 - `gwz-core` no longer has `without_credential_helpers` and `CredentialHelperPolicy`, and
   `ending_process_with` takes a closure without arguments.
+- A `Git2Backend` has the terminal only if it is lent one, with `for_operation`. Up to 1.1.0 each made
+  its own, and two that ran `git commit` at the same moment could stop each other.
 - The connector is the crate [`gwz-http`](https://crates.io/crates/gwz-http).
 
 **Known limits**
