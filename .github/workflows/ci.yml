@@ -71,6 +71,14 @@ jobs:
         shell: bash
         working-directory: gwz-cli
         run: cargo test --locked --no-fail-fast
+      - name: The same with the core in a process of its own
+        shell: bash
+        working-directory: gwz-cli
+        env:
+          GWZ_TEST_CORE: child
+        run: >-
+          cargo test --locked --no-fail-fast
+          --test interrupt --test network_failures --test sign_in_host
 
   windows-tests-main:
     # The same tests for main, which `windows-tests` skips: main builds against
@@ -106,3 +114,11 @@ jobs:
         shell: bash
         working-directory: gwz-cli
         run: cargo test --locked --no-fail-fast
+      - name: The same with the core in a process of its own
+        shell: bash
+        working-directory: gwz-cli
+        env:
+          GWZ_TEST_CORE: child
+        run: >-
+          cargo test --locked --no-fail-fast
+          --test interrupt --test network_failures --test sign_in_host

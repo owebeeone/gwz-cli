@@ -7,7 +7,7 @@ format of Git's configuration. The first command that reaches a server over HTTP
 writes it, with the value that each setting has and a comment on it. `gwz` never changes the
 file after that. If it cannot be written, the same values hold without it.
 
-The settings are about your passwords, so a workspace or a repository that you clone cannot
+The settings are about what is done with your passwords and keys, so a workspace or a repository that you clone cannot
 set them: only this file counts, and the files that it includes.
 
 ```sh
@@ -20,6 +20,8 @@ This works in PowerShell too. In `cmd.exe`, write `"%USERPROFILE%\.gwz.conf\conf
 |---|---|---|
 | `https.refusedWindowsSession` | `stop`, `askHelper` | `stop` |
 | `https.nameWithoutPassword` | `try`, `askHelper` | `askHelper` on Windows, `try` elsewhere |
+| `core.process` | `inside`, `child` | `inside` |
+| `core.cloneHosts` | `sameHost`, `any` | `sameHost` |
 
 Any other value of these fails the command with `InvalidRequest` before anything is sent. A
 setting that `gwz` does not know is passed over.
@@ -42,6 +44,37 @@ trusts: a server that asks only for a password gets the helper's answer with eit
   take a token as the name. If it is refused, the helper is asked. That is one refused sign-in
   for each repository, and another for a push. A server that locks accounts counts them.
 - `askHelper`: the helper is asked at once.
+
+**`core.process`** and **`core.cloneHosts`** are about the next section.
+
+## Two Processes
+
+The part of `gwz` that works on your repositories is its core. It has no keys, passwords or
+connections, and asks another part for what it needs from remotes.
+
+- `core.process = inside`: both run in one process. This starts faster.
+- `core.process = child`: in a command that reaches remotes, the core runs in a process of its own,
+  a child of the `gwz` that you started. `--core-process child` does it for one command.
+
+The `gwz` that you started reads the workspace before the core does, and then gives the core only
+what the command needs:
+
+- only `gwz push` and `gwz tag` can send anything to a remote;
+- only the addresses of your workspace's remotes can be reached. A command that clones can reach
+  other repositories too, on hosts that you or the workspace have named before;
+- the key, the proxy and whether redirects are followed come from your own configuration,
+  whatever the core asks for.
+
+With `core.cloneHosts = any`, a command that clones can reach any host that the workspace names,
+also one that has just arrived with the clone. With `sameHost`, such a command fails and names the
+host. This setting does nothing if the core is not in a process of its own.
+
+Both processes run under your account, so this keeps the core from *using* your keys by mistake. It
+does not stop a program that wants to read your files. Hooks and filters of your repositories
+run in the core's process or below it, with your account as well.
+
+The two speak over two pipes, and nothing listens on the network. They have to be the same version;
+`gwz` always starts its own program.
 
 ## Signing In Over HTTPS
 

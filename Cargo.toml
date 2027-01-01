@@ -47,6 +47,7 @@ gwz-core = { path = "../gwz-core" }
 gwz-git-url = { path = "../gwz-crates/crates/gwz-git-url", version = "0.2.0" }
 gwz-process = { path = "../gwz-crates/crates/gwz-process", version = "0.2.0" }
 gwz-http = { path = "../gwz-crates/crates/gwz-http", version = "0.2.0" }
+gwz-wire = { path = "../gwz-crates/crates/gwz-wire", version = "0.2.0" }
 gwz-ssh = { path = "../gwz-crates/crates/gwz-ssh", version = "0.2.0" }
 serde_json = "1"
 

@@ -83,6 +83,18 @@ impl Interrupt {
         interrupt
     }
 
+    /// What the core has in a process of its own: its client tells it of the Ctrl-C.
+    pub(crate) fn of_core(cancel: &Cancel, connector: Arc<dyn Connector>, terminal: bool) -> Self {
+        Self {
+            cancel: cancel.clone(),
+            terminal: terminal.then(SharedTerminal::default),
+            // The client tells whoever else has to hear of it.
+            received: Arc::new(AtomicBool::new(true)),
+            connector: Some(connector),
+            home: gwz_ssh::Settings::from_environment(None).map(|settings| settings.home),
+        }
+    }
+
     /// Has every backend made from now on reach remotes through `connector`, or else over
     /// HTTPS, HTTP and SSH, where a server may be silent for `silence`. Without a home
     /// folder an address over SSH is refused. `soon` tells that the command is about to.
@@ -127,6 +139,20 @@ impl Interrupt {
     /// For the calls to remotes that this Ctrl-C ends.
     pub(crate) fn call(&self) -> CallContext {
         CallContext::new(self.cancel.clone(), None)
+    }
+
+    pub(crate) fn home(&self) -> Option<&std::path::Path> {
+        self.home.as_deref()
+    }
+
+    pub(crate) fn lends_terminal(&self) -> bool {
+        self.terminal.is_some()
+    }
+
+    /// What reaches remotes. Without [`reach_remotes`](Self::reach_remotes) nothing does.
+    pub(crate) fn connector(&self) -> Arc<dyn Connector> {
+        let nothing = || Arc::new(Several(Vec::new())) as Arc<dyn Connector>;
+        self.connector.clone().unwrap_or_else(nothing)
     }
 
     pub(crate) fn cancel(&self) -> &Cancel {

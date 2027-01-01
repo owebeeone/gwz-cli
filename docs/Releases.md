@@ -9,6 +9,16 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.3.0: the core can run in a process of its own
+
+Not released yet.
+
+With `core.process = child` in `~/.gwz.conf/config`, or `--core-process child` for one command,
+the part of `gwz` that works on repositories runs in a process of its own in every command that
+reaches a remote. That process holds no keys, passwords or connections: the `gwz` that you started
+gives it what the command needs from your workspace's remotes, and nothing else. See
+[Two Processes](Settings.md#two-processes). Without the setting `gwz` runs in one process, as before.
+
 ## 1.2.0: HTTPS through gwz's own connections
 
 1.2.0 (2027-01-01) replaces the way gwz reaches HTTPS and HTTP remotes, as 1.1.0 did for SSH.

@@ -3,6 +3,7 @@
 //! What `gwz` starts here (a hook, a signer, a `forall` command, a pager) is this
 //! test program again, running the test `part`.
 
+mod child;
 mod pull;
 #[path = "../../src/tests/temp_dir.rs"]
 mod temp_dir;
@@ -420,6 +421,10 @@ impl Workspace {
     fn gwz(&self, part: &str) -> Command {
         let mut gwz = self.command(env!("CARGO_BIN_EXE_gwz"));
         gwz.env(PART, part);
+        // `GWZ_TEST_CORE=child` runs all of this with the core in a process of its own.
+        if let Ok(place) = std::env::var("GWZ_TEST_CORE") {
+            gwz.args(["--core-process", &place]);
+        }
         gwz
     }
 

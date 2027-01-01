@@ -145,6 +145,7 @@ fn an_http_answer_says_why() {
 #[test]
 fn a_private_member_is_left_out_of_a_clone_only_if_the_server_says_no() {
     let workspace = Workspace::new();
+    workspace.settle("core.cloneHosts", "any");
     let secret = workspace.path("secret.git");
     let seed = PathBuf::from(workspace.path("seed"));
     workspace.git(&seed, &["init", "-q", "--bare", &secret]);
@@ -183,6 +184,38 @@ fn a_private_member_is_left_out_of_a_clone_only_if_the_server_says_no() {
         assert_eq!(codes(&output), expected, "{status} {answer}");
         assert_eq!(clone.join("repos/app/.git").exists(), code.is_none());
         assert!(!clone.join("repos/secret").exists(), "{status}");
+    }
+}
+
+/// The core in a process of its own asks for the host, and the client refuses it.
+#[test]
+fn a_clone_in_two_processes_contacts_no_host_that_nobody_named_before() {
+    let workspace = Workspace::new();
+    let asked = Arc::new(AtomicBool::new(false));
+    let noted = Arc::clone(&asked);
+    let server = Server::new(move |stream| {
+        noted.store(true, Ordering::SeqCst);
+        asking(stream);
+    });
+    let url = server.url("http");
+    workspace.git(&workspace.member(), &["remote", "set-url", "origin", &url]);
+    workspace.succeeds(&["repo", "sync", "repos/app"]);
+    workspace.git(&workspace.root, &["add", "-A"]);
+    workspace.commit(&workspace.root);
+    workspace.git(&workspace.root, &["push", "-q", "origin", "main"]);
+    workspace.settle("core.process", "child");
+    let source = workspace.path("root.git");
+    for (hosts, expected) in [("sameHost", false), ("any", true)] {
+        workspace.settle("core.cloneHosts", hosts);
+        let clone = workspace.path(hosts);
+        let output = workspace.gwz().args(["clone", &source, &clone]).output();
+        let told = String::from_utf8_lossy(&output.unwrap().stderr).into_owned();
+        assert_eq!(
+            told.contains("set core.cloneHosts to any"),
+            !expected,
+            "{told}"
+        );
+        assert_eq!(asked.load(Ordering::SeqCst), expected, "{told}");
     }
 }
 
@@ -697,6 +730,10 @@ impl Workspace {
     fn gwz(&self) -> Command {
         let mut gwz = Command::new(env!("CARGO_BIN_EXE_gwz"));
         self.isolate(gwz.current_dir(&self.root));
+        // `GWZ_TEST_CORE=child` runs all of this with the core in a process of its own.
+        if let Ok(place) = std::env::var("GWZ_TEST_CORE") {
+            gwz.args(["--core-process", &place]);
+        }
         gwz
     }
 
@@ -876,6 +913,7 @@ mod unix {
         };
         ssh.trust(&ssh.host_key("host"));
         let workspace = &ssh.workspace;
+        workspace.settle("core.cloneHosts", "any");
         let secret = workspace.path("secret.git");
         workspace.git(workspace.temp.path(), &["init", "-q", "--bare", &secret]);
         let seed = PathBuf::from(workspace.path("seed"));
