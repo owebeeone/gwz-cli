@@ -743,6 +743,10 @@ impl Workspace {
     fn gwz(&self) -> Command {
         let mut gwz = Command::new(env!("CARGO_BIN_EXE_gwz"));
         self.isolate(gwz.current_dir(&self.root));
+        // `GWZ_TEST_CORE=child` runs all of this with the core in a process of its own.
+        if let Ok(place) = std::env::var("GWZ_TEST_CORE") {
+            gwz.args(["--core-process", &place]);
+        }
         gwz
     }
 

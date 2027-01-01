@@ -233,6 +233,16 @@ pub(crate) struct GlobalArgs {
         long_help = "Maximum seconds to wait on a stalled SSH/network read before failing. Without a limit a host that does not answer would hang the command forever. 0 disables the timeout, for the host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5. Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5 minutes. Defaults to 9."
     )]
     pub(crate) ssh_timeout: Option<i64>,
+
+    #[arg(
+        long = "core-process",
+        global = true,
+        value_enum,
+        value_name = "where",
+        help = "Run the core of gwz `inside` this process (default) or in a `child` process",
+        long_help = "Where the part of gwz runs that works on your repositories and holds no credentials, in a command that reaches remotes: `inside` this process, or in a `child` process, which then gets from remotes only what the command needs. Any other command ignores this option and runs in one process. In a `child`, a command that clones reaches only hosts that you or the workspace have named before, unless the setting `core.cloneHosts` is `any`. The setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you change it."
+    )]
+    pub(crate) core_process: Option<CoreProcessArg>,
 }
 
 fn parse_remote_identity(value: &str) -> Result<gwz_core::RemoteSshIdentity, String> {
@@ -620,4 +630,20 @@ pub(crate) enum SyncArg {
     Rebase,
     Reset,
     DriverSelected,
+}
+
+/// See [`gwz_core::git::CoreProcess`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+pub(crate) enum CoreProcessArg {
+    Inside,
+    Child,
+}
+
+impl From<CoreProcessArg> for gwz_core::git::CoreProcess {
+    fn from(value: CoreProcessArg) -> Self {
+        match value {
+            CoreProcessArg::Inside => Self::Inside,
+            CoreProcessArg::Child => Self::Child,
+        }
+    }
 }

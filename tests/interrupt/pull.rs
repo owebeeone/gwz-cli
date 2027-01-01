@@ -108,7 +108,7 @@ fn ctrl_c_in_a_pull_with_one_slow_server_updates_nothing() {
 
 impl Workspace {
     /// One whose members `names` have each a commit to pull and no change.
-    fn ready_to_pull(name: &str, names: &'static [&'static str]) -> Self {
+    pub(super) fn ready_to_pull(name: &str, names: &'static [&'static str]) -> Self {
         let workspace = Self::with(name, names);
         for name in names {
             workspace.git(&format!("repos/{name}"), &["reset", "-q", "--hard"]);

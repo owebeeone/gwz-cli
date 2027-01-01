@@ -52,6 +52,7 @@ mod pull_long;
 mod push_after;
 mod push_long;
 mod pushargs;
+mod remote_call;
 mod repo_after;
 mod repo_attach_after;
 mod repo_attach_long;
@@ -159,6 +160,7 @@ pub use cli_reference::cli_reference_markdown;
 /// unless it succeeds. Remotes are reached through GWZ's own connectors, or through
 /// `connector` in their place.
 pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
+    remote_call::be_the_core_if_asked();
     let mut interrupt = interrupt::Interrupt::listen();
     let mut args = std::env::args_os().skip(1);
     if args.next().as_deref() == Some(std::ffi::OsStr::new("--build-info")) && args.next().is_none()
@@ -190,7 +192,7 @@ pub fn run(connector: Option<std::sync::Arc<dyn gwz_connect::Connector>>) {
         Ok(cwd) => cwd,
         Err(error) => {
             eprintln!("gwz: {error}");
-            std::process::exit(1);
+            interrupt.exit(1);
         }
     };
 

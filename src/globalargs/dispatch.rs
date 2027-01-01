@@ -48,6 +48,9 @@ pub(crate) fn execute_invocation(
         }
         None
     };
+    if let Some(method) = crate::remote_call::remote_method(&invocation.request) {
+        return crate::remote_call::execute(method, invocation.core_process, interrupt, events);
+    }
     let response = match &invocation.request {
         CliRequest::RemoteIdentity(request) => gwz_core::workspace_ops::handle_remote_identity(
             &backend,
@@ -61,19 +64,6 @@ pub(crate) fn execute_invocation(
                 ArtifactListing::Identities(response.identities),
             )
         }),
-        CliRequest::CloneWorkspace { meta, url, target } => {
-            gwz_core::workspace_ops::handle_clone_workspace_at(
-                &backend,
-                &call,
-                start,
-                meta.clone(),
-                url,
-                target,
-                operation_id,
-                events,
-            )
-            .map(|response| CliResponse::envelope(response.response))
-        }
         CliRequest::CloneLocalWorkspace(request) => {
             gwz_core::workspace_ops::handle_clone_local_workspace(
                 &backend,
@@ -106,15 +96,6 @@ pub(crate) fn execute_invocation(
             )
             .map(CliResponse::envelope)
         }
-        CliRequest::InitFromSources(request) => gwz_core::workspace_ops::handle_init_from_sources(
-            &backend,
-            &call,
-            start,
-            request.clone(),
-            operation_id,
-            events,
-        )
-        .map(|response| CliResponse::envelope(response.response)),
         CliRequest::AddExistingRepo(request) => gwz_core::workspace_ops::handle_add_existing_repo(
             &backend,
             start,
@@ -136,15 +117,6 @@ pub(crate) fn execute_invocation(
             operation_id,
         )
         .map(|response| CliResponse::envelope(response.response)),
-        CliRequest::CloneRepoMember(request) => gwz_core::workspace_ops::handle_clone_repo_member(
-            &backend,
-            &call,
-            start,
-            request.clone(),
-            operation_id,
-            events,
-        )
-        .map(|response| CliResponse::envelope(response.response)),
         CliRequest::DetachRepoMember(request) => {
             gwz_core::workspace_ops::handle_detach_repo_member(
                 &backend,
@@ -164,15 +136,6 @@ pub(crate) fn execute_invocation(
             )
             .map(|response| CliResponse::envelope(response.response))
         }
-        CliRequest::Materialize(request) => gwz_core::workspace_ops::handle_materialize(
-            &backend,
-            &call,
-            start,
-            request.clone(),
-            operation_id,
-            events,
-        )
-        .map(|response| CliResponse::envelope(response.response)),
         CliRequest::Status(request) => {
             gwz_core::status::handle_status(&backend, start, request.clone(), operation_id).map(
                 |response| CliResponse {
@@ -238,10 +201,7 @@ pub(crate) fn execute_invocation(
             request.clone(),
             operation_id,
         )
-        .map(|response| match response.tags {
-            Some(tags) => CliResponse::listing(response.response, ArtifactListing::Tags(tags)),
-            None => CliResponse::envelope(response.response),
-        }),
+        .map(CliResponse::tag),
         CliRequest::Branch(request) => {
             gwz_core::workspace_ops::handle_branch(&backend, start, request.clone(), operation_id)
                 .map(CliResponse::branch)
@@ -261,42 +221,6 @@ pub(crate) fn execute_invocation(
             gwz_core::workspace_ops::handle_stash(&backend, start, request.clone(), operation_id)
                 .map(CliResponse::stash)
         }
-        CliRequest::PullHead(request) => gwz_core::workspace_ops::handle_pull_head_with_events(
-            &backend,
-            &call,
-            start,
-            request.clone(),
-            operation_id,
-            events,
-        )
-        .map(|response| CliResponse::envelope(response.response)),
-        CliRequest::PullSnapshot(request) => gwz_core::workspace_ops::handle_pull_snapshot(
-            &backend,
-            &call,
-            start,
-            request.clone(),
-            operation_id,
-            events,
-        )
-        .map(|response| CliResponse::envelope(response.response)),
-        CliRequest::Push(request) => gwz_core::workspace_ops::handle_push_with_events(
-            &backend,
-            &call,
-            start,
-            request.clone(),
-            operation_id,
-            events,
-        )
-        .map(|response| CliResponse::envelope(response.response)),
-        CliRequest::Fetch(request) => gwz_core::workspace_ops::handle_fetch_with_events(
-            &backend,
-            &call,
-            start,
-            request.clone(),
-            operation_id,
-            events,
-        )
-        .map(CliResponse::fetch),
         CliRequest::Capture(request) => {
             gwz_core::workspace_ops::handle_capture(&backend, start, request.clone(), operation_id)
                 .map(|response| CliResponse::envelope(response.response))
@@ -308,6 +232,16 @@ pub(crate) fn execute_invocation(
         CliRequest::Stage(request) => {
             gwz_core::workspace_ops::handle_stage(&backend, start, request.clone(), operation_id)
                 .map(|response| CliResponse::envelope(response.response))
+        }
+        CliRequest::CloneWorkspace { .. }
+        | CliRequest::InitFromSources(_)
+        | CliRequest::CloneRepoMember(_)
+        | CliRequest::Materialize(_)
+        | CliRequest::PullHead(_)
+        | CliRequest::PullSnapshot(_)
+        | CliRequest::Push(_)
+        | CliRequest::Fetch(_) => {
+            unreachable!("remote_call runs the commands that reach remotes")
         }
         CliRequest::Diff(_) => {
             // Diff is dispatched in `run()` before this function (it streams patch

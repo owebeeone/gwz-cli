@@ -160,6 +160,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz auth identity`
@@ -274,6 +285,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz add`
@@ -399,6 +421,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz add src/main.rs
@@ -538,6 +571,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz branch                         list branches
   gwz branch --list                  list branches
@@ -652,6 +696,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz clone`
@@ -794,6 +849,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz clone git@github.com:org/workspace.git
   gwz clone git@github.com:org/workspace.git work/demo
@@ -921,6 +987,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz diff`
@@ -1147,6 +1224,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz diff
   gwz diff --cached
@@ -1301,6 +1389,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz fetch
   gwz --no-target @root fetch
@@ -1430,6 +1529,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz hook`
@@ -1548,6 +1658,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz hook claude-code`
@@ -1678,6 +1799,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Each hook logs one line per decision: to `<root>/.gwz/claude-hooks.log` in a
 workspace, and to `~/.claude/gwz-lane-hooks.log` otherwise, or wherever --log
@@ -1828,6 +1960,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   echo '{"name":"fix-123","session_id":"abc"}' | gwz hook claude-code worktree-create
 ```
@@ -1954,6 +2097,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   echo '{"worktree_path":"/path/to/lane"}' | gwz hook claude-code worktree-remove
@@ -2133,6 +2287,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz hook claude-code setup --project
@@ -2314,6 +2479,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz init
   gwz init demo
@@ -2445,6 +2621,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz local clone A ../gwz-dev-A
@@ -2636,6 +2823,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz local clone A ../gwz-dev-A
   gwz local clone A --owner claude-code:session_7 --wait 120
@@ -2775,6 +2973,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Example:
   gwz local list
@@ -2939,6 +3148,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz local dispose C
   gwz local dispose C --keep
@@ -3075,6 +3295,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Example:
   gwz local disband
 
@@ -3191,6 +3422,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz log`
@@ -3368,6 +3610,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz log
   gwz log --full --body
@@ -3519,6 +3772,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz materialize
@@ -3681,6 +3945,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz pull`
@@ -3799,6 +4074,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz pull --head
@@ -3935,6 +4221,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz push
   gwz push --remote origin
@@ -4065,6 +4362,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz repo clone git@github.com:org/shared-lib.git libs/shared
@@ -4198,6 +4506,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz repo add repos/app
   gwz repo add libs/shared --member-id mem_shared_v2 --source-id src_shared
@@ -4328,6 +4647,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz repo clone git@github.com:org/shared-lib.git
   gwz repo clone git@github.com:org/shared-lib.git libs/shared
@@ -4454,6 +4784,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz repo create repos/new-service
   gwz repo create repos/new-service --member-id mem_service --source-id src_service
@@ -4574,6 +4915,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz repo detach mem_shared
   gwz repo detach libs/shared
@@ -4693,6 +5045,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz repo detach mem_shared
@@ -4828,6 +5191,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz repo sync
   gwz repo sync gwz-py
@@ -4960,6 +5334,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz snapshot before-refactor
   gwz --all snapshot integration-baseline
@@ -5089,6 +5474,17 @@ Global Options:
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
 
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
+
 Examples:
   gwz stash push
   gwz stash push -u -m "wip"
@@ -5213,6 +5609,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz stash list`
@@ -5322,6 +5729,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz stash apply`
@@ -5432,6 +5850,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz stash pop`
@@ -5542,6 +5971,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz stash drop`
@@ -5652,6 +6092,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 ```
 
 ### `gwz status`
@@ -5778,6 +6229,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz status
@@ -5923,6 +6385,17 @@ Global Options:
           host only: an SSH agent always has 2 minutes for an answer, and a credential helper 5.
           Over HTTPS and HTTP, connecting always ends after 60 seconds and signing in after 5
           minutes. Defaults to 9.
+
+      --core-process <where>
+          Where the part of gwz runs that works on your repositories and holds no credentials, in a
+          command that reaches remotes: `inside` this process, or in a `child` process, which then
+          gets from remotes only what the command needs. Any other command ignores this option and
+          runs in one process. In a `child`, a command that clones reaches only hosts that you or
+          the workspace have named before, unless the setting `core.cloneHosts` is `any`. The
+          setting `core.process` in `~/.gwz.conf/config` is the default, and is `inside` unless you
+          change it.
+
+          [possible values: inside, child]
 
 Examples:
   gwz tag v1                      create v1 across members (and the committed root)

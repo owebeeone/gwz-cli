@@ -38,6 +38,7 @@ pub(crate) fn invocation_from_cli(
         output,
         verbose: cli.global.verbose,
         start_dir: caller_start,
+        core_process: cli.global.core_process.map(Into::into),
     })
 }
 

@@ -919,4 +919,5 @@ helper, Ctrl-C ends the connections and the helper and starts no other repositor
 what is finished, and gives the rest the code `Cancelled`. It does not cut the
 writing of the manifest and the lock short. An `init` that has finished no source yet
 records nothing: see the table above before you run it again. With some finished, add the
-others with `gwz repo clone`. A second Ctrl-C ends `gwz` at once.
+others with `gwz repo clone`. A second Ctrl-C ends `gwz` at once. With `core.process = child` its
+core then ends within one second, and can write files until then.

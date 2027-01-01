@@ -9,6 +9,26 @@ The [hosted documentation](https://owebeeone.github.io/gwz-cli/) is built from
 the tag of the most recently published release, so its command model matches
 the released CLI rather than unreleased work on `main`.
 
+## 1.3.0: the core can run in a process of its own
+
+1.3.0 (2027-01-01).
+
+With `core.process = child` in `~/.gwz.conf/config`, or `--core-process child` for one command,
+the part of `gwz` that works on repositories runs in a process of its own in every command that
+reaches a remote. That process does not use your keys, the SSH agent or a credential helper, and makes no
+connections: the `gwz` that you started gives it what the command needs from your workspace's remotes.
+Without the setting `gwz` runs in one process, as before. The second process makes a command 7 to 40 ms slower.
+
+- This keeps the core from *using* your credentials. It does not make it *unable* to: both processes run
+  under your account. A password that is written in an address is known to both.
+- In this mode a clone fails if a member is on a host that neither you nor the workspace has named
+  before. The message says what to do; `core.cloneHosts = any` allows every host.
+
+See [Two Processes](Settings.md#two-processes).
+
+Mended, on macOS and Linux: very rarely, a command that had done all it should was reported as crashed
+(`Abort trap: 6`), because it ended while the encryption for HTTPS was still getting ready.
+
 ## 1.2.0: HTTPS through gwz's own connections
 
 1.2.0 (2027-01-01) replaces the way gwz reaches HTTPS and HTTP remotes, as 1.1.0 did for SSH.

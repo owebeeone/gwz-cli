@@ -64,6 +64,13 @@ impl CliResponse {
         }
     }
 
+    pub(crate) fn tag(response: gwz_core::TagResponse) -> Self {
+        match response.tags {
+            Some(tags) => Self::listing(response.response, ArtifactListing::Tags(tags)),
+            None => Self::envelope(response.response),
+        }
+    }
+
     pub(crate) fn branch(response: gwz_core::BranchResponse) -> Self {
         Self {
             envelope: response.response,

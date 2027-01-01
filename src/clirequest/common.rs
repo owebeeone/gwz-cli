@@ -10,6 +10,8 @@ pub(crate) struct CliInvocation {
     pub(crate) output: OutputMode,
     pub(crate) verbose: bool,
     pub(crate) start_dir: std::path::PathBuf,
+    /// Where the core runs, if the command line says so.
+    pub(crate) core_process: Option<gwz_core::git::CoreProcess>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
