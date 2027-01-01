@@ -7,8 +7,8 @@ format of Git's configuration. The first command that reaches a server over HTTP
 writes it, with the value that each setting has and a comment on it. `gwz` never changes the
 file after that. If it cannot be written, the same values hold without it.
 
-The settings are about what is done with your passwords and keys, so a workspace or a repository that you clone cannot
-set them: only this file counts, and the files that it includes.
+Most settings are about what is done with your passwords and keys, so a workspace or a repository
+that you clone cannot set them: only this file counts, and the files that it includes.
 
 ```sh
 git config --file "$HOME/.gwz.conf/config" https.refusedWindowsSession askHelper
@@ -22,9 +22,10 @@ This works in PowerShell too. In `cmd.exe`, write `"%USERPROFILE%\.gwz.conf\conf
 | `https.nameWithoutPassword` | `try`, `askHelper` | `askHelper` on Windows, `try` elsewhere |
 | `core.process` | `inside`, `child` | `inside` |
 | `core.cloneHosts` | `sameHost`, `any` | `sameHost` |
+| `git.commits` | `auto`, `program` | `auto` |
 
-Any other value of these fails the command with `InvalidRequest` before anything is sent. A
-setting that `gwz` does not know is passed over.
+Any other value of these fails the command with `InvalidRequest` before anything is sent or
+committed. A setting that `gwz` does not know is passed over.
 
 **`https.refusedWindowsSession`** is for a server that asks for your Windows account, refuses
 it, and also takes a password. Many company servers do.
@@ -44,6 +45,13 @@ trusts: a server that asks only for a password gets the helper's answer with eit
   take a token as the name. If it is refused, the helper is asked. That is one refused sign-in
   for each repository, and another for a push. A server that locks accounts counts them.
 - `askHelper`: the helper is asked at once.
+
+**`git.commits`** is for commits and tags.
+
+- `auto`: `gwz` makes them itself where the result is exactly what `git` makes. Where a hook has to
+  run, a signature is asked for, or the configuration has something else that only Git does, and
+  for `commit -a`, it starts `git`. Without Git on your computer, those fail with the reason.
+- `program`: `git` makes every commit and tag, as it did until gwz 1.4.
 
 **`core.process`** and **`core.cloneHosts`** are about the next section.
 

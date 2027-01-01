@@ -24,6 +24,14 @@ coalesces on. The marker artifact under `gwz.conf/markers/` is written only when
 the root is committed, so a marker is never left pending; pass
 `--no-commit-marker` to skip both the trailers and the marker for one commit.
 
+## With And Without Git
+
+`gwz` makes a commit itself where the result is exactly what `git commit` makes, and starts `git`
+where only that will do: a hook has to run, a signature is asked for, the command has `-a`, or the
+configuration has something else that only Git follows. So on a computer without Git an ordinary
+commit works, and the others fail with the reason and change nothing. `git.commits = program` in
+[your settings](../Settings.md) gives every commit and tag to `git`.
+
 ## Interruption And Failure
 
 `git commit`, its hooks and its signer may use the terminal, for a passphrase

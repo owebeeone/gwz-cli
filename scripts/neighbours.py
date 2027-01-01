@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The repositories this one builds with: gwz-crates and git2-rs, checked out beside it.
+"""The repositories this one builds with: gwz-crates, gwz-git and git2-rs, checked out beside it.
 
 `.github/NAME.commit` pins each to a commit, which `.github/checkout-neighbours.sh`
 checks out in CI. A release depends on what crates.io holds of them instead. gwz-core,
@@ -24,7 +24,7 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-NAMES = ("gwz-crates", "git2-rs")
+NAMES = ("gwz-crates", "gwz-git", "git2-rs")
 INDEX = "https://index.crates.io"
 COMMIT = re.compile(r"^[0-9a-f]{40}$", re.M)
 NEIGHBOUR_PATH = r'\bpath\s*=\s*"(?:\.\./)+(?:' + "|".join(NAMES) + r')(?:/[^"]*)?"'

@@ -4,7 +4,7 @@
 gwz-cli ships from its ``release`` branch, which differs from ``main`` in where it takes the
 project's other crates from. On ``main`` they are local ``path``s; on ``release`` gwz-core is an
 exact crates.io pin, ``gwz-core = "=X.Y.Z"`` (gwz-core dev-docs/GwzCratesIoPlan.md D6), and the
-crates of ``../gwz-crates`` and ``../git2-rs`` are taken by their version alone, so
+crates of ``../gwz-crates``, ``../gwz-git`` and ``../git2-rs`` are taken by their version alone, so
 the branch builds standalone and the ``gwz`` package itself can be published. This script
 automates RELEASE.md steps 2-5 for a given tag:
 
@@ -14,7 +14,7 @@ automates RELEASE.md steps 2-5 for a given tag:
      ``https://crates.io/api/v1/crates/gwz-core/X.Y.Z`` for up to ``--registry-timeout``
      seconds. gwz-core's release workflow publishes it; this script never publishes.
      Then refuse, naming them, if any path package of main's Cargo.lock is not on crates.io in
-     that very version: ``../gwz-crates`` and ``../git2-rs`` publish theirs on their own.
+     that very version: ``../gwz-crates``, ``../gwz-git`` and ``../git2-rs`` publish theirs on their own.
   2. In a temporary ``git worktree`` checked out on ``release``, merge ``main``. A conflict in
      Cargo.toml or Cargo.lock takes main's file: step 3 rewrites every line in which
      ``release`` differs, and cargo regenerates the lock.
